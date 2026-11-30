@@ -1,0 +1,256 @@
+using System.Collections.Generic;
+using UnityEngine;
+using ARMenu.Data;
+using ARMenu.Interaction;
+using ARMenu.UI;
+
+namespace ARMenu.Core
+{
+    public class ARMarkerController : MonoBehaviour
+    {
+        public static ARMarkerController Instance { get; private set; }
+
+        [Header("References")]
+        [SerializeField] private ARTouchGestureController gestureController;
+        [SerializeField] private UIOverlayManager uiManager;
+        [SerializeField] private Transform cameraTransform;
+        [SerializeField] private Transform tableSurfaceTransform;
+
+        [Header("Registered Food Model Targets (10 Menus)")]
+        [SerializeField] private List<GameObject> food3DModels = new List<GameObject>();
+
+        [Header("Simulation & Testing Mode")]
+        [Tooltip("Aktifkan mode simulasi untuk pengujian di Editor / PC tanpa perlu print kartu fisik")]
+        [SerializeField] private bool enableSimulationMode = true;
+
+        [Header("Camera Framing Presets")]
+        [SerializeField] private Vector3 homeShowcaseCamPos = new Vector3(-0.11f, 0.20f, -0.34f);
+        [SerializeField] private Vector3 homeShowcaseLookAt = new Vector3(-0.08f, 0.03f, 0f);
+        [SerializeField] private Vector3 arStageCamPos = new Vector3(0.0f, 0.23f, -0.36f);
+        [SerializeField] private Vector3 arStageLookAt = new Vector3(0.0f, 0.03f, 0f);
+
+        private MenuItemData currentActiveMenu;
+        private GameObject currentActiveModel;
+        private bool isARModeActive = false;
+        private bool isHomeShowcaseActive = false;
+        private float showcaseSpinSpeed = 16f;
+
+        private void Awake()
+        {
+            if (Instance != null && Instance != this)
+            {
+                Destroy(gameObject);
+                return;
+            }
+            Instance = this;
+        }
+
+        private void Start()
+        {
+            if (cameraTransform == null && Camera.main != null)
+            {
+                cameraTransform = Camera.main.transform;
+            }
+        }
+
+        private void Update()
+        {
+            if (isHomeShowcaseActive && currentActiveModel != null && currentActiveModel.activeSelf)
+            {
+                currentActiveModel.transform.Rotate(Vector3.up, showcaseSpinSpeed * Time.deltaTime, Space.World);
+            }
+
+            if (cameraTransform != null)
+            {
+                Vector3 targetPos = isHomeShowcaseActive ? homeShowcaseCamPos : arStageCamPos;
+                Vector3 targetLook = isHomeShowcaseActive ? homeShowcaseLookAt : arStageLookAt;
+                cameraTransform.position = Vector3.Lerp(cameraTransform.position, targetPos, Time.deltaTime * 6f);
+                Quaternion targetRot = Quaternion.LookRotation(targetLook - cameraTransform.position);
+                cameraTransform.rotation = Quaternion.Slerp(cameraTransform.rotation, targetRot, Time.deltaTime * 6f);
+            }
+
+            if (!enableSimulationMode || !isARModeActive) return;
+
+            // Keyboard shortcut 1 to 0 for 10 markers
+            for (int i = 0; i < 10; i++)
+            {
+                KeyCode key = KeyCode.Alpha1 + i;
+                if (i == 9) key = KeyCode.Alpha0;
+
+                if (Input.GetKeyDown(key))
+                {
+                    SimulateMarkerScan(i);
+                }
+            }
+
+            if (Input.GetKeyDown(KeyCode.Escape) || Input.GetKeyDown(KeyCode.Backspace))
+            {
+                OnMarkerLost();
+            }
+        }
+
+        /// <summary>
+        /// Mengaktifkan panggung 3D Showcase di layar Home Dashboard (Burger berputar pelan di sisi kanan).
+        /// </summary>
+        public void SetShowcaseMode(bool enabled)
+        {
+            isHomeShowcaseActive = enabled;
+            if (enabled)
+            {
+                isARModeActive = false;
+                if (gestureController != null) gestureController.ClearTarget();
+                HideAllModels();
+
+                if (food3DModels.Count > 0 && food3DModels[0] != null)
+                {
+                    currentActiveModel = food3DModels[0];
+                    currentActiveModel.SetActive(true);
+                    currentActiveModel.transform.localRotation = Quaternion.identity;
+                    currentActiveModel.transform.localScale = Vector3.one;
+                }
+                if (tableSurfaceTransform != null) tableSurfaceTransform.gameObject.SetActive(true);
+            }
+        }
+
+        public void SetARModeActive(bool active)
+        {
+            isARModeActive = active;
+            if (active)
+            {
+                isHomeShowcaseActive = false;
+                if (tableSurfaceTransform != null) tableSurfaceTransform.gameObject.SetActive(true);
+            }
+            else
+            {
+                OnMarkerLost();
+            }
+        }
+
+        public bool HasModelForIndex(int index)
+        {
+            return index >= 0 && index < food3DModels.Count && food3DModels[index] != null;
+        }
+
+        public void SimulateMarkerScan(int index)
+        {
+            if (MenuDatabase.Instance == null || MenuDatabase.Instance.AllMenus == null) return;
+            if (index < 0 || index >= MenuDatabase.Instance.AllMenus.Count) return;
+
+            isHomeShowcaseActive = false;
+            isARModeActive = true;
+            MenuItemData selected = MenuDatabase.Instance.AllMenus[index];
+            OnMarkerDetected(selected.markerTargetName);
+        }
+
+        public void SetFoodModels(List<GameObject> models)
+        {
+            food3DModels = models ?? new List<GameObject>();
+        }
+
+        /// <summary>
+        /// Dipanggil oleh Vuforia/WebAR Event Handler atau Simulator saat Marker terdeteksi
+        /// </summary>
+        public void OnMarkerDetected(string markerName)
+        {
+            if (MenuDatabase.Instance == null) return;
+
+            MenuItemData data = MenuDatabase.Instance.GetMenuByMarkerName(markerName);
+            if (data == null)
+            {
+                Debug.LogWarning($"[ARMarkerController] Marker tidak terdaftar: {markerName}");
+                return;
+            }
+
+            isHomeShowcaseActive = false;
+            currentActiveMenu = data;
+            HideAllModels();
+
+            bool has3DModel = false;
+            int index = MenuDatabase.Instance.AllMenus.IndexOf(data);
+            if (index >= 0 && index < food3DModels.Count && food3DModels[index] != null)
+            {
+                currentActiveModel = food3DModels[index];
+                currentActiveModel.SetActive(true);
+                currentActiveModel.transform.localRotation = Quaternion.identity;
+                currentActiveModel.transform.localScale = data.defaultScale;
+                has3DModel = true;
+
+                if (gestureController != null)
+                {
+                    gestureController.SetTarget(
+                        currentActiveModel.transform,
+                        data.defaultScale,
+                        Quaternion.identity
+                    );
+                }
+            }
+            else if (gestureController != null)
+            {
+                gestureController.ClearTarget();
+            }
+
+            if (uiManager != null)
+            {
+                uiManager.DisplayMenuInfo(data, has3DModel);
+                string statusMsg = has3DModel
+                    ? $"{data.id} • {data.menuName} (Skala 1:1 Aktif)"
+                    : $"{data.id} • {data.menuName} (Info Menu)";
+                uiManager.SetTrackingStatus(true, statusMsg);
+            }
+
+            if (AudioManager.Instance != null)
+            {
+                AudioManager.Instance.PlayMarkerDetectedSound();
+            }
+        }
+
+        /// <summary>
+        /// Dipanggil saat marker keluar dari jangkauan kamera atau user menutup preview
+        /// </summary>
+        public void OnMarkerLost()
+        {
+            HideAllModels();
+            currentActiveMenu = null;
+            currentActiveModel = null;
+
+            if (gestureController != null)
+            {
+                gestureController.ClearTarget();
+            }
+
+            if (uiManager != null)
+            {
+                uiManager.HideMenuInfo();
+                uiManager.SetTrackingStatus(false, "Pilih hidangan di panel kiri atau scan kartu AR");
+            }
+        }
+
+        public void HideAllModels()
+        {
+            foreach (var model in food3DModels)
+            {
+                if (model != null)
+                {
+                    model.SetActive(false);
+                }
+            }
+        }
+
+        public MenuItemData GetCurrentActiveMenu()
+        {
+            return currentActiveMenu;
+        }
+
+        public void ResetCurrentModelView()
+        {
+            if (gestureController != null)
+            {
+                gestureController.ResetTransform();
+            }
+            if (AudioManager.Instance != null)
+            {
+                AudioManager.Instance.PlayResetSound();
+            }
+        }
+    }
+}

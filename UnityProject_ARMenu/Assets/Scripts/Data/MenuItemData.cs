@@ -1,0 +1,59 @@
+using System;
+using UnityEngine;
+
+namespace ARMenu.Data
+{
+    public enum FoodCategory
+    {
+        MainCourse,
+        PastryAndDessert,
+        Beverage
+    }
+
+    [System.Flags]
+    public enum AllergenType
+    {
+        None = 0,
+        Gluten = 1 << 0,
+        Dairy = 1 << 1,
+        Nuts = 1 << 2,
+        Seafood = 1 << 3,
+        Eggs = 1 << 4
+    }
+
+    [System.Serializable]
+    public class MenuItemData
+    {
+        [Header("Identity")]
+        public string id;                  // e.g. "MKR-01"
+        public string menuName;            // e.g. "Gourmet Beef Burger"
+        public FoodCategory category;
+        public string description;
+
+        [Header("Pricing & Nutrition")]
+        public double price;               // in IDR, e.g. 65000
+        public int calories;               // in kcal, e.g. 620
+        public int spicyLevel;             // 0 to 3
+        public AllergenType allergens;
+
+        [Header("AR Configuration")]
+        public string markerTargetName;    // Vuforia Image Target name
+        public Vector3 defaultScale = Vector3.one;
+        public float realWorldPlateDiameterMeters = 0.22f; // Real scale (22 cm)
+        
+        [Header("Compliance & Asset Info")]
+        public string creatorName;         // e.g. "Anggota Tim 1"
+        public string licenseType;         // e.g. "Original 100% Tim"
+
+        public string GetFormattedPrice()
+        {
+            return string.Format(new System.Globalization.CultureInfo("id-ID"), "Rp {0:N0}", price);
+        }
+
+        public string GetAllergensString()
+        {
+            if (allergens == AllergenType.None) return "Bebas Alergen Utama";
+            return allergens.ToString().Replace(", ", " • ");
+        }
+    }
+}

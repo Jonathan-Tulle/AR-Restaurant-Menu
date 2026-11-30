@@ -1,0 +1,12 @@
+# Pastikan GitHub Linguist hanya mendeteksi bahasa pemrograman proyek (C#)
+*.cs linguist-detectable=true
+
+# Abaikan file konfigurasi/data Unity dari deteksi bahasa
+*.mat linguist-detectable=false
+*.asset linguist-detectable=false
+*.unity linguist-detectable=false
+*.prefab linguist-detectable=false
+*.meta linguist-detectable=false
+*.json linguist-detectable=false
+*.py linguist-detectable=false
+*.md linguist-detectable=false

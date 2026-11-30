@@ -1,0 +1,113 @@
+# ============================================================
+# .gitignore — AR Menu Restoran Unity Project
+# Public GitHub Safe | Verified: No private data will be pushed
+# ============================================================
+
+# ------ Unity Generated Folders (WAJIB exclude) ------
+[Ll]ibrary/
+[Tt]emp/
+[Oo]bj/
+[Bb]uild/
+[Bb]uilds/
+[Ll]ogs/
+[Uu]ser[Ss]ettings/
+[Mm]emory[Cc]aptures/
+[Rr]ecordings/
+
+# ------ Visual Studio / Rider / VSCode cache ------
+.vs/
+.vscode/
+.idea/
+ExportedObj/
+.consulo/
+*.csproj
+*.unityproj
+*.sln
+*.suo
+*.tmp
+*.user
+*.userprefs
+*.pidb
+*.booproj
+*.svd
+*.pdb
+*.mdb
+*.opendb
+*.VC.db
+
+# ------ Unity Build Artifacts & Crash ------
+*.pidb.meta
+*.pdb.meta
+*.mdb.meta
+sysinfo.txt
+crashlytics-build.properties
+*.apk
+*.aab
+*.exe
+*.ipa
+
+# ------ Log Files (mengandung path & token Unity) ------
+unity_*.log
+*.log
+*.log.*
+
+# ------ Blender Backup Files (auto-generated, tidak perlu) ------
+*.blend1
+*.blend2
+
+# ------ Python Helper Scripts ------
+# Dikecualikan agar GitHub hanya deteksi C# sebagai bahasa
+*.py
+__pycache__/
+*.py[cod]
+*.pyc
+
+# ------ Secrets, Keys & Credentials (PUBLIC GITHUB SAFETY) ------
+.env
+.env.*
+*.env
+*.keystore
+*.jks
+*.p12
+*.pem
+*.key
+*.pfx
+*.cer
+*.crt
+*secret*
+*credential*
+*credentials*
+*password*
+*passwd*
+*apikey*
+*api_key*
+*access_token*
+*auth_token*
+*private_key*
+
+# ------ OS Generated Files ------
+.DS_Store
+.DS_Store?
+._*
+.Spotlight-V100
+.Trashes
+Thumbs.db
+desktop.ini
+ehthumbs.db
+
+# ------ Microsoft Office Temporary Lock Files ------
+# File ~$ muncul saat dokumen Office sedang terbuka
+~$*
+*.tmp
+
+# ------ Node / NPM (jika ada tooling) ------
+node_modules/
+npm-debug.log*
+
+# ------ JetBrains Rider ------
+.idea/
+*.iml
+
+# ------ Dokumen Laporan (tidak perlu masuk repo) ------
+ARDD_AR_Restaurant_Menu.docx
+PRD_ARDD_AR_Restaurant_Menu.md
