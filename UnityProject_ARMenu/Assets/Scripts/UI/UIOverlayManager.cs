@@ -130,6 +130,9 @@ namespace ARMenu.UI
         private StudioTabMode currentTab = StudioTabMode.Catalog;
         private int activeCategoryFilter = -1; // -1 = All, 0 = Main, 1 = Dessert, 2 = Beverage
         private bool lastIsPortrait = false;
+        private bool ingredientCalloutsEnabled;
+        private Button ingredientCalloutsToggleButton;
+        private Text ingredientCalloutsToggleText;
 
         private readonly List<GameObject> catalogCardObjects = new List<GameObject>();
         private readonly List<int> catalogCardMenuIndices = new List<int>();
@@ -148,6 +151,7 @@ namespace ARMenu.UI
 
         private void Start()
         {
+            CreateIngredientCalloutsToggle();
             WireButtonEvents();
 
             if (CartManager.Instance != null)
@@ -234,6 +238,7 @@ namespace ARMenu.UI
 
         public void ShowHomeDashboard()
         {
+            SetIngredientCalloutsEnabled(false);
             if (homeDashboardPanel != null) homeDashboardPanel.SetActive(true);
             if (arViewportHudPanel != null) arViewportHudPanel.SetActive(false);
 
@@ -430,6 +435,7 @@ namespace ARMenu.UI
         public void DisplayMenuInfo(MenuItemData menu, bool has3DModel = true)
         {
             displayedMenu = menu;
+            if (!has3DModel) SetIngredientCalloutsEnabled(false);
             pendingQuantity = 1;
             UpdatePendingQtyUI();
 
@@ -484,6 +490,7 @@ namespace ARMenu.UI
 
         public void HideMenuInfo()
         {
+            SetIngredientCalloutsEnabled(false);
             displayedMenu = null;
             if (menuInfoPanel != null) menuInfoPanel.SetActive(false);
             if (menuEmptyPromptPanel != null) menuEmptyPromptPanel.SetActive(true);
@@ -547,6 +554,108 @@ namespace ARMenu.UI
                 ARMarkerController.Instance.ResetCurrentModelView();
             }
             ShowToast("Rotasi & ukuran 3D dikembalikan ke skala 1:1");
+        }
+
+        private void CreateIngredientCalloutsToggle()
+        {
+            if (stageControlsBar == null) return;
+
+            HorizontalLayoutGroup stageLayout = stageControlsBar.GetComponent<HorizontalLayoutGroup>();
+            if (stageLayout != null)
+            {
+                stageLayout.padding = new RectOffset(8, 8, 4, 4);
+                stageLayout.spacing = 5f;
+            }
+
+            GameObject buttonObject = new GameObject(
+                "IngredientCalloutsToggleButton",
+                typeof(RectTransform),
+                typeof(Image),
+                typeof(Button),
+                typeof(Outline),
+                typeof(LayoutElement));
+            buttonObject.transform.SetParent(stageControlsBar.transform, false);
+
+            Image background = buttonObject.GetComponent<Image>();
+            background.color = new Color(0.25f, 0.16f, 0.08f, 1f);
+            background.raycastTarget = true;
+
+            Outline outline = buttonObject.GetComponent<Outline>();
+            outline.effectColor = new Color(0.95f, 0.58f, 0.14f, 0.85f);
+            outline.effectDistance = new Vector2(1f, -1f);
+
+            ingredientCalloutsToggleButton = buttonObject.GetComponent<Button>();
+            ingredientCalloutsToggleButton.targetGraphic = background;
+            ingredientCalloutsToggleButton.transition = Selectable.Transition.ColorTint;
+            ColorBlock colors = ingredientCalloutsToggleButton.colors;
+            colors.normalColor = Color.white;
+            colors.highlightedColor = new Color(1.08f, 1.08f, 1.08f, 1f);
+            colors.pressedColor = new Color(0.82f, 0.82f, 0.82f, 1f);
+            colors.selectedColor = Color.white;
+            colors.disabledColor = new Color(0.55f, 0.55f, 0.55f, 0.6f);
+            ingredientCalloutsToggleButton.colors = colors;
+            ingredientCalloutsToggleButton.onClick.AddListener(ToggleIngredientCallouts);
+
+            LayoutElement layout = buttonObject.GetComponent<LayoutElement>();
+            layout.preferredWidth = 136f;
+            layout.minWidth = 120f;
+            layout.preferredHeight = 36f;
+
+            GameObject labelObject = new GameObject("Label", typeof(RectTransform), typeof(Text));
+            labelObject.transform.SetParent(buttonObject.transform, false);
+            ingredientCalloutsToggleText = labelObject.GetComponent<Text>();
+            ingredientCalloutsToggleText.font = Resources.GetBuiltinResource<Font>("LegacyRuntime.ttf");
+            ingredientCalloutsToggleText.fontSize = 10;
+            ingredientCalloutsToggleText.fontStyle = FontStyle.Bold;
+            ingredientCalloutsToggleText.alignment = TextAnchor.MiddleCenter;
+            ingredientCalloutsToggleText.color = Color.white;
+            ingredientCalloutsToggleText.raycastTarget = false;
+            ingredientCalloutsToggleText.text = "Bedah Komposisi 3D\nNONAKTIF";
+
+            RectTransform labelRect = ingredientCalloutsToggleText.rectTransform;
+            labelRect.anchorMin = Vector2.zero;
+            labelRect.anchorMax = Vector2.one;
+            labelRect.offsetMin = new Vector2(4f, 1f);
+            labelRect.offsetMax = new Vector2(-4f, -1f);
+
+            UpdateIngredientCalloutsToggleVisual();
+        }
+
+        private void ToggleIngredientCallouts()
+        {
+            SetIngredientCalloutsEnabled(!ingredientCalloutsEnabled);
+            if (AudioManager.Instance != null) AudioManager.Instance.PlayButtonClick();
+        }
+
+        private void SetIngredientCalloutsEnabled(bool enabled)
+        {
+            ingredientCalloutsEnabled = enabled;
+            UpdateIngredientCalloutsToggleVisual();
+
+            if (ARMarkerController.Instance != null)
+            {
+                ARMarkerController.Instance.SetIngredientCalloutsEnabled(enabled);
+            }
+        }
+
+        private void UpdateIngredientCalloutsToggleVisual()
+        {
+            if (ingredientCalloutsToggleButton == null) return;
+
+            Image background = ingredientCalloutsToggleButton.GetComponent<Image>();
+            if (background != null)
+            {
+                background.color = ingredientCalloutsEnabled
+                    ? new Color(0.95f, 0.56f, 0.12f, 1f)
+                    : new Color(0.25f, 0.16f, 0.08f, 1f);
+            }
+
+            if (ingredientCalloutsToggleText != null)
+            {
+                ingredientCalloutsToggleText.text = ingredientCalloutsEnabled
+                    ? "Bedah Komposisi 3D\nAKTIF"
+                    : "Bedah Komposisi 3D\nNONAKTIF";
+            }
         }
 
         private void ShowToast(string message)

@@ -49,6 +49,7 @@ namespace ARMenu.Core
                 // UI & Audio
                 new AssetLicenseEntry { assetId="AST-UI-01", assetName="UI Canvas Layout & Panels", category="UI/UX", authorOrSource="Anggota Tim 3 (Figma)", isSelfMade=true, licenseType="Karya Asli Tim" },
                 new AssetLicenseEntry { assetId="AST-UI-02", assetName="Navigational Vector Icons", category="UI/UX", authorOrSource="Google Material Symbols", isSelfMade=false, licenseType="Apache 2.0", sourceUrl="https://fonts.google.com/icons" },
+                new AssetLicenseEntry { assetId="AST-3D-11", assetName="Procedural 3D Ingredient Callouts", category="3D Visual/UI", authorOrSource="Tim (Procedural C#)", isSelfMade=true, licenseType="Karya Asli Tim" },
                 new AssetLicenseEntry { assetId="AST-AUD-01", assetName="Button Click SFX", category="Audio", authorOrSource="Freesound.org", isSelfMade=false, licenseType="CC0 1.0 Universal", sourceUrl="https://freesound.org" },
                 new AssetLicenseEntry { assetId="AST-AUD-02", assetName="Foley Order Chime", category="Audio", authorOrSource="Anggota Tim 2 (Synthesizer)", isSelfMade=true, licenseType="Karya Asli Tim" }
             };

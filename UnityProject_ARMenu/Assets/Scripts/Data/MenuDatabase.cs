@@ -27,7 +27,12 @@ namespace ARMenu.Data
         {
             if (menuCatalog != null && menuCatalog.Count >= 10) return;
 
-            menuCatalog = new List<MenuItemData>
+            menuCatalog = CreateDefaultCatalog();
+        }
+
+        public static List<MenuItemData> CreateDefaultCatalog()
+        {
+            return new List<MenuItemData>
             {
                 new MenuItemData
                 {
@@ -39,6 +44,12 @@ namespace ARMenu.Data
                     calories = 720,
                     spicyLevel = 1,
                     allergens = AllergenType.Gluten | AllergenType.Dairy,
+                    ingredientCallouts = new List<IngredientCalloutData>
+                    {
+                        new IngredientCalloutData { ingredientName = "Patty Sapi", estimatedCalories = 320, allergens = AllergenType.None, localPosition = new Vector3(0f, 0.048f, 0f) },
+                        new IngredientCalloutData { ingredientName = "Keju Cheddar", estimatedCalories = 110, allergens = AllergenType.Dairy, localPosition = new Vector3(-0.035f, 0.062f, -0.02f) },
+                        new IngredientCalloutData { ingredientName = "Roti Brioche & Kentang", estimatedCalories = 290, allergens = AllergenType.Gluten, localPosition = new Vector3(0f, 0.082f, 0.005f) }
+                    },
                     markerTargetName = "Marker_01_Burger",
                     creatorName = "Anggota Tim 1 (3D Modeler)",
                     licenseType = "Mandiri (100% Karya Asli Tim)"
@@ -53,6 +64,12 @@ namespace ARMenu.Data
                     calories = 480,
                     spicyLevel = 0,
                     allergens = AllergenType.Gluten | AllergenType.Dairy,
+                    ingredientCallouts = new List<IngredientCalloutData>
+                    {
+                        new IngredientCalloutData { ingredientName = "Adonan Pizza", estimatedCalories = 190, allergens = AllergenType.Gluten, localPosition = new Vector3(0f, 0.032f, 0.015f) },
+                        new IngredientCalloutData { ingredientName = "Keju Mozzarella", estimatedCalories = 160, allergens = AllergenType.Dairy, localPosition = new Vector3(0f, 0.038f, -0.02f) },
+                        new IngredientCalloutData { ingredientName = "Pepperoni & Saus", estimatedCalories = 130, allergens = AllergenType.None, localPosition = new Vector3(-0.028f, 0.044f, -0.035f) }
+                    },
                     markerTargetName = "Marker_02_Pizza",
                     creatorName = "Anggota Tim 1 (3D Modeler)",
                     licenseType = "Mandiri (100% Karya Asli Tim)"
@@ -67,6 +84,12 @@ namespace ARMenu.Data
                     calories = 650,
                     spicyLevel = 0,
                     allergens = AllergenType.Dairy,
+                    ingredientCallouts = new List<IngredientCalloutData>
+                    {
+                        new IngredientCalloutData { ingredientName = "Daging Sirloin", estimatedCalories = 430, allergens = AllergenType.None, localPosition = new Vector3(-0.018f, 0.058f, 0f) },
+                        new IngredientCalloutData { ingredientName = "Herb Butter", estimatedCalories = 90, allergens = AllergenType.Dairy, localPosition = new Vector3(-0.005f, 0.077f, -0.008f) },
+                        new IngredientCalloutData { ingredientName = "Potato Wedges", estimatedCalories = 130, allergens = AllergenType.None, localPosition = new Vector3(0.078f, 0.032f, 0.02f) }
+                    },
                     markerTargetName = "Marker_03_Steak",
                     creatorName = "Anggota Tim 1 (3D Modeler)",
                     licenseType = "Mandiri (100% Karya Asli Tim)"
@@ -81,6 +104,12 @@ namespace ARMenu.Data
                     calories = 590,
                     spicyLevel = 0,
                     allergens = AllergenType.Gluten | AllergenType.Dairy | AllergenType.Eggs,
+                    ingredientCallouts = new List<IngredientCalloutData>
+                    {
+                        new IngredientCalloutData { ingredientName = "Pasta Spaghetti", estimatedCalories = 250, allergens = AllergenType.Gluten, localPosition = new Vector3(0.005f, 0.069f, 0.005f) },
+                        new IngredientCalloutData { ingredientName = "Saus Carbonara", estimatedCalories = 230, allergens = AllergenType.Dairy | AllergenType.Eggs, localPosition = new Vector3(0f, 0.083f, -0.01f) },
+                        new IngredientCalloutData { ingredientName = "Smoked Beef & Parmesan", estimatedCalories = 110, allergens = AllergenType.Dairy, localPosition = new Vector3(-0.043f, 0.068f, 0.018f) }
+                    },
                     markerTargetName = "Marker_04_Carbonara",
                     creatorName = "Anggota Tim 1 (3D Modeler)",
                     licenseType = "Mandiri (100% Karya Asli Tim)"
@@ -95,6 +124,12 @@ namespace ARMenu.Data
                     calories = 510,
                     spicyLevel = 1,
                     allergens = AllergenType.Gluten | AllergenType.Eggs,
+                    ingredientCallouts = new List<IngredientCalloutData>
+                    {
+                        new IngredientCalloutData { ingredientName = "Chicken Tenders", estimatedCalories = 300, allergens = AllergenType.Gluten | AllergenType.Eggs, localPosition = new Vector3(0f, 0.061f, -0.012f) },
+                        new IngredientCalloutData { ingredientName = "Saus Honey Mustard", estimatedCalories = 90, allergens = AllergenType.Eggs, localPosition = new Vector3(0.078f, 0.043f, 0.045f) },
+                        new IngredientCalloutData { ingredientName = "Coleslaw", estimatedCalories = 120, allergens = AllergenType.None, localPosition = new Vector3(-0.075f, 0.043f, 0.045f) }
+                    },
                     markerTargetName = "Marker_05_Tenders",
                     creatorName = "Anggota Tim 1 (3D Modeler)",
                     licenseType = "Mandiri (100% Karya Asli Tim)"
@@ -109,6 +144,12 @@ namespace ARMenu.Data
                     calories = 290,
                     spicyLevel = 0,
                     allergens = AllergenType.Gluten | AllergenType.Dairy | AllergenType.Eggs,
+                    ingredientCallouts = new List<IngredientCalloutData>
+                    {
+                        new IngredientCalloutData { ingredientName = "Pastry Croissant", estimatedCalories = 180, allergens = AllergenType.Gluten, localPosition = new Vector3(0f, 0.052f, 0.016f) },
+                        new IngredientCalloutData { ingredientName = "Lapisan Butter", estimatedCalories = 80, allergens = AllergenType.Dairy, localPosition = new Vector3(-0.035f, 0.046f, 0.011f) },
+                        new IngredientCalloutData { ingredientName = "Olesan Telur", estimatedCalories = 30, allergens = AllergenType.Eggs, localPosition = new Vector3(0.035f, 0.046f, 0.011f) }
+                    },
                     markerTargetName = "Marker_06_Croissant",
                     creatorName = "Anggota Tim 2 (3D Modeler)",
                     licenseType = "Mandiri (100% Karya Asli Tim)"
@@ -123,6 +164,12 @@ namespace ARMenu.Data
                     calories = 440,
                     spicyLevel = 0,
                     allergens = AllergenType.Gluten | AllergenType.Dairy | AllergenType.Eggs,
+                    ingredientCallouts = new List<IngredientCalloutData>
+                    {
+                        new IngredientCalloutData { ingredientName = "Cake Cokelat", estimatedCalories = 220, allergens = AllergenType.Gluten | AllergenType.Eggs, localPosition = new Vector3(-0.036f, 0.032f, 0f) },
+                        new IngredientCalloutData { ingredientName = "Cokelat Lava", estimatedCalories = 120, allergens = AllergenType.Dairy, localPosition = new Vector3(0.029f, 0.038f, -0.017f) },
+                        new IngredientCalloutData { ingredientName = "Es Krim Vanila", estimatedCalories = 100, allergens = AllergenType.Dairy, localPosition = new Vector3(0.008f, 0.073f, 0.005f) }
+                    },
                     markerTargetName = "Marker_07_LavaCake",
                     creatorName = "Anggota Tim 2 (3D Modeler)",
                     licenseType = "Mandiri (100% Karya Asli Tim)"
@@ -137,6 +184,12 @@ namespace ARMenu.Data
                     calories = 380,
                     spicyLevel = 0,
                     allergens = AllergenType.Gluten | AllergenType.Dairy | AllergenType.Eggs,
+                    ingredientCallouts = new List<IngredientCalloutData>
+                    {
+                        new IngredientCalloutData { ingredientName = "Adonan Waffle", estimatedCalories = 210, allergens = AllergenType.Gluten | AllergenType.Eggs, localPosition = new Vector3(-0.04f, 0.045f, 0.025f) },
+                        new IngredientCalloutData { ingredientName = "Waffle & Butter", estimatedCalories = 90, allergens = AllergenType.Dairy, localPosition = new Vector3(0.04f, 0.047f, -0.025f) },
+                        new IngredientCalloutData { ingredientName = "Berry & Madu", estimatedCalories = 80, allergens = AllergenType.None, localPosition = new Vector3(0f, 0.07f, -0.025f) }
+                    },
                     markerTargetName = "Marker_08_Waffle",
                     creatorName = "Anggota Tim 2 (3D Modeler)",
                     licenseType = "Mandiri (100% Karya Asli Tim)"
@@ -151,6 +204,12 @@ namespace ARMenu.Data
                     calories = 190,
                     spicyLevel = 0,
                     allergens = AllergenType.Dairy,
+                    ingredientCallouts = new List<IngredientCalloutData>
+                    {
+                        new IngredientCalloutData { ingredientName = "Espresso", estimatedCalories = 10, allergens = AllergenType.None, localPosition = new Vector3(0f, 0.149f, 0f) },
+                        new IngredientCalloutData { ingredientName = "Susu", estimatedCalories = 120, allergens = AllergenType.Dairy, localPosition = new Vector3(0f, 0.075f, 0f) },
+                        new IngredientCalloutData { ingredientName = "Saus Karamel", estimatedCalories = 60, allergens = AllergenType.Dairy, localPosition = new Vector3(0.03f, 0.181f, 0.018f) }
+                    },
                     markerTargetName = "Marker_09_Macchiato",
                     creatorName = "Anggota Tim 2 (3D Modeler)",
                     licenseType = "Mandiri (100% Karya Asli Tim)"
@@ -164,7 +223,13 @@ namespace ARMenu.Data
                     price = 38000,
                     calories = 360,
                     spicyLevel = 0,
-                    allergens = AllergenType.Dairy,
+                    allergens = AllergenType.Gluten | AllergenType.Dairy,
+                    ingredientCallouts = new List<IngredientCalloutData>
+                    {
+                        new IngredientCalloutData { ingredientName = "Milkshake Stroberi", estimatedCalories = 200, allergens = AllergenType.Dairy, localPosition = new Vector3(0f, 0.105f, 0f) },
+                        new IngredientCalloutData { ingredientName = "Whipped Cream", estimatedCalories = 90, allergens = AllergenType.Dairy, localPosition = new Vector3(0f, 0.22f, 0f) },
+                        new IngredientCalloutData { ingredientName = "Wafer Stick", estimatedCalories = 70, allergens = AllergenType.Gluten | AllergenType.Dairy, localPosition = new Vector3(0.035f, 0.255f, -0.015f) }
+                    },
                     markerTargetName = "Marker_10_Freakshake",
                     creatorName = "Anggota Tim 2 (3D Modeler)",
                     licenseType = "Mandiri (100% Karya Asli Tim)"

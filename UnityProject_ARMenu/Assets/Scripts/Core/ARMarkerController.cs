@@ -33,6 +33,7 @@ namespace ARMenu.Core
         private GameObject currentActiveModel;
         private bool isARModeActive = false;
         private bool isHomeShowcaseActive = false;
+        private bool ingredientCalloutsEnabled;
         private float showcaseSpinSpeed = 16f;
 
         private void Awake()
@@ -43,6 +44,7 @@ namespace ARMenu.Core
                 return;
             }
             Instance = this;
+            EnsureProceduralMenuModels();
         }
 
         private void Start()
@@ -51,6 +53,53 @@ namespace ARMenu.Core
             {
                 cameraTransform = Camera.main.transform;
             }
+        }
+
+        private void EnsureProceduralMenuModels()
+        {
+            if (food3DModels == null)
+            {
+                food3DModels = new List<GameObject>();
+            }
+
+            while (food3DModels.Count < 10)
+            {
+                food3DModels.Add(null);
+            }
+
+            Transform modelParent = null;
+            foreach (GameObject model in food3DModels)
+            {
+                if (model != null && model.transform.parent != null)
+                {
+                    modelParent = model.transform.parent;
+                    break;
+                }
+            }
+
+            if (modelParent == null)
+            {
+                GameObject anchorObject = GameObject.Find("AR_FoodAnchor");
+                if (anchorObject == null)
+                {
+                    anchorObject = new GameObject("AR_FoodAnchor");
+                }
+                modelParent = anchorObject.transform;
+            }
+
+            for (int i = 1; i < 10; i++)
+            {
+                if (food3DModels[i] != null) continue;
+
+                food3DModels[i] = ProceduralMenuModelFactory.CreateMissingMenuModel(i, modelParent);
+            }
+        }
+
+        private void OnDestroy()
+        {
+            if (Instance != this) return;
+            Instance = null;
+            ProceduralMenuModelFactory.ReleaseMaterials();
         }
 
         private void Update()
@@ -97,6 +146,7 @@ namespace ARMenu.Core
             isHomeShowcaseActive = enabled;
             if (enabled)
             {
+                SetIngredientCalloutsEnabled(false);
                 isARModeActive = false;
                 if (gestureController != null) gestureController.ClearTarget();
                 HideAllModels();
@@ -147,6 +197,27 @@ namespace ARMenu.Core
             food3DModels = models ?? new List<GameObject>();
         }
 
+        public void SetIngredientCalloutsEnabled(bool enabled)
+        {
+            ingredientCalloutsEnabled = enabled;
+            if (currentActiveModel == null || currentActiveMenu == null) return;
+
+            IngredientCalloutController calloutController =
+                currentActiveModel.GetComponent<IngredientCalloutController>();
+            if (calloutController == null && enabled)
+            {
+                calloutController = currentActiveModel.AddComponent<IngredientCalloutController>();
+            }
+
+            if (calloutController != null)
+            {
+                calloutController.Configure(
+                    currentActiveMenu,
+                    cameraTransform != null ? cameraTransform.GetComponent<Camera>() : Camera.main,
+                    enabled);
+            }
+        }
+
         /// <summary>
         /// Dipanggil oleh Vuforia/WebAR Event Handler atau Simulator saat Marker terdeteksi
         /// </summary>
@@ -163,6 +234,7 @@ namespace ARMenu.Core
 
             isHomeShowcaseActive = false;
             currentActiveMenu = data;
+            currentActiveModel = null;
             HideAllModels();
 
             bool has3DModel = false;
@@ -183,6 +255,8 @@ namespace ARMenu.Core
                         Quaternion.identity
                     );
                 }
+
+                SetIngredientCalloutsEnabled(ingredientCalloutsEnabled);
             }
             else if (gestureController != null)
             {
@@ -212,6 +286,7 @@ namespace ARMenu.Core
             HideAllModels();
             currentActiveMenu = null;
             currentActiveModel = null;
+            ingredientCalloutsEnabled = false;
 
             if (gestureController != null)
             {

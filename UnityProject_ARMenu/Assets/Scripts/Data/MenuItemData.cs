@@ -1,4 +1,5 @@
 using System;
+using System.Collections.Generic;
 using UnityEngine;
 
 namespace ARMenu.Data
@@ -22,6 +23,15 @@ namespace ARMenu.Data
     }
 
     [System.Serializable]
+    public class IngredientCalloutData
+    {
+        public string ingredientName;
+        public int estimatedCalories;
+        public AllergenType allergens;
+        public Vector3 localPosition;
+    }
+
+    [System.Serializable]
     public class MenuItemData
     {
         [Header("Identity")]
@@ -35,6 +45,7 @@ namespace ARMenu.Data
         public int calories;               // in kcal, e.g. 620
         public int spicyLevel;             // 0 to 3
         public AllergenType allergens;
+        public List<IngredientCalloutData> ingredientCallouts = new List<IngredientCalloutData>();
 
         [Header("AR Configuration")]
         public string markerTargetName;    // Vuforia Image Target name
