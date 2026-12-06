@@ -20,6 +20,15 @@ namespace ARMenu.Core
         [Header("Asset Compliance Register (80/20 Rule)")]
         [SerializeField] private List<AssetLicenseEntry> registry = new List<AssetLicenseEntry>();
 
+        public IReadOnlyList<AssetLicenseEntry> Registry
+        {
+            get
+            {
+                InitializeDefaultRegistry();
+                return registry;
+            }
+        }
+
         private void Awake()
         {
             InitializeDefaultRegistry();
@@ -44,10 +53,10 @@ namespace ARMenu.Core
                 new AssetLicenseEntry { assetId="AST-3D-10", assetName="3D Strawberry Shake Model", category="3D Visual", authorOrSource="Anggota Tim 2 (Blender)", isSelfMade=true, licenseType="Karya Asli Tim" },
                 
                 // 10 Marker 2D (100% Mandiri)
-                new AssetLicenseEntry { assetId="AST-MKR-01to10", assetName="10 Image Target Menu Cards", category="Marker 2D", authorOrSource="Anggota Tim 3 (Figma)", isSelfMade=true, licenseType="Karya Asli Tim" },
+                new AssetLicenseEntry { assetId="AST-MKR-01to10", assetName="10 Image Target Menu Cards (MKR-01 s/d MKR-10)", category="Marker 2D", authorOrSource="Anggota Tim 3 (Desain Mandiri)", isSelfMade=true, licenseType="Karya Asli Tim" },
                 
                 // UI & Audio
-                new AssetLicenseEntry { assetId="AST-UI-01", assetName="UI Canvas Layout & Panels", category="UI/UX", authorOrSource="Anggota Tim 3 (Figma)", isSelfMade=true, licenseType="Karya Asli Tim" },
+                new AssetLicenseEntry { assetId="AST-UI-01", assetName="UI Canvas Layout & Editorial Panels", category="UI/UX", authorOrSource="Anggota Tim 3 (Desain Mandiri)", isSelfMade=true, licenseType="Karya Asli Tim" },
                 new AssetLicenseEntry { assetId="AST-UI-02", assetName="Navigational Vector Icons", category="UI/UX", authorOrSource="Google Material Symbols", isSelfMade=false, licenseType="Apache 2.0", sourceUrl="https://fonts.google.com/icons" },
                 new AssetLicenseEntry { assetId="AST-3D-11", assetName="Procedural 3D Ingredient Callouts", category="3D Visual/UI", authorOrSource="Tim (Procedural C#)", isSelfMade=true, licenseType="Karya Asli Tim" },
                 new AssetLicenseEntry { assetId="AST-AUD-01", assetName="Button Click SFX", category="Audio", authorOrSource="Freesound.org", isSelfMade=false, licenseType="CC0 1.0 Universal", sourceUrl="https://freesound.org" },

@@ -55,12 +55,12 @@ namespace ARMenu.Editor
             Directory.CreateDirectory(outputDirectory);
             for (int i = 0; i < renderedCards.Length; i++)
             {
-                string fileName = $"Marker_{i + 1:00}.png";
+                string fileName = $"{cards[i].markerTargetName}.png";
                 File.WriteAllBytes(Path.Combine(outputDirectory, fileName), renderedCards[i]);
             }
 
             AssetDatabase.Refresh();
-            if (!ConfigureGeneratedTextures())
+            if (!ConfigureGeneratedTextures(cards))
             {
                 return;
             }
@@ -136,7 +136,7 @@ namespace ARMenu.Editor
 
                 CreateText(canvas.transform, font, "LA TABLE BISTRO", 29, FontStyle.Bold,
                     new Color32(226, 189, 113, 255), 0f, 333f, 440f, 42f);
-                CreateText(canvas.transform, font, "— AR MENU CARD —", 18, FontStyle.Normal,
+                CreateText(canvas.transform, font, "AR MENU CARD", 18, FontStyle.Normal,
                     new Color32(222, 216, 201, 255), 0f, 294f, 360f, 28f);
                 CreateText(canvas.transform, font, menu.id, 56, FontStyle.Bold,
                     new Color32(244, 235, 213, 255), 0f, 165f, 460f, 76f);
@@ -381,12 +381,12 @@ namespace ARMenu.Editor
             }
         }
 
-        private static bool ConfigureGeneratedTextures()
+        private static bool ConfigureGeneratedTextures(MenuItemData[] cards)
         {
             bool configuredAll = true;
-            for (int i = 1; i <= 10; i++)
+            for (int i = 0; i < cards.Length; i++)
             {
-                string path = $"Assets/Markers/Marker_{i:00}.png";
+                string path = $"Assets/Markers/{cards[i].markerTargetName}.png";
                 TextureImporter importer = AssetImporter.GetAtPath(path) as TextureImporter;
                 if (importer == null)
                 {

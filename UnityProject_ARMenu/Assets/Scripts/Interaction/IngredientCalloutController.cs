@@ -76,8 +76,8 @@ namespace ARMenu.Interaction
                 return;
             }
 
-            pinMaterial = CreateMaterial(unlitShader, new Color(1f, 0.58f, 0.12f, 1f));
-            lineMaterial = CreateMaterial(unlitShader, new Color(1f, 0.68f, 0.25f, 1f));
+            pinMaterial = CreateMaterial(unlitShader, new Color(0.639f, 0.267f, 0.122f, 1f));
+            lineMaterial = CreateMaterial(unlitShader, new Color(0.878f, 0.545f, 0.388f, 1f));
             visualRoot = new GameObject("ProceduralIngredientCallouts");
             visualRoot.transform.SetParent(transform, false);
 
@@ -149,37 +149,37 @@ namespace ARMenu.Interaction
             RectTransform panelRect = panel.GetComponent<RectTransform>();
             Stretch(panelRect);
             Image panelImage = panel.GetComponent<Image>();
-            panelImage.color = new Color(0.055f, 0.065f, 0.09f, 0.96f);
+            panelImage.color = new Color(0.969f, 0.957f, 0.933f, 0.97f);
             panelImage.raycastTarget = false;
             Outline outline = panel.GetComponent<Outline>();
-            outline.effectColor = new Color(1f, 0.58f, 0.12f, 0.9f);
+            outline.effectColor = new Color(0.541f, 0.506f, 0.459f, 1f);
             outline.effectDistance = new Vector2(2f, -2f);
 
             Text title = CreateLabelText("IngredientName", panel.transform, data.ingredientName, 32, FontStyle.Bold);
-            title.color = new Color(1f, 0.78f, 0.4f, 1f);
+            title.color = new Color(0.639f, 0.267f, 0.122f, 1f);
             title.alignment = TextAnchor.MiddleLeft;
             RectTransform titleRect = title.rectTransform;
             titleRect.anchorMin = new Vector2(0f, 0.56f);
             titleRect.anchorMax = Vector2.one;
-            titleRect.offsetMin = new Vector2(18f, 0f);
-            titleRect.offsetMax = new Vector2(-16f, -10f);
+            titleRect.offsetMin = new Vector2(20f, 0f);
+            titleRect.offsetMax = new Vector2(-18f, -10f);
 
             string allergens = data.allergens == AllergenType.None
                 ? "Bebas alergen utama"
-                : data.allergens.ToString().Replace(", ", " • ");
+                : data.allergens.ToString().Replace(", ", ", ");
             Text details = CreateLabelText(
                 "IngredientDetails",
                 panel.transform,
-                $"Estimasi ~{data.estimatedCalories} kcal\nAlergen: {allergens}",
+                $"Estimasi {data.estimatedCalories} kcal\nAlergen: {allergens}",
                 24,
                 FontStyle.Normal);
-            details.color = new Color(0.9f, 0.92f, 0.96f, 1f);
+            details.color = new Color(0.122f, 0.114f, 0.102f, 1f);
             details.alignment = TextAnchor.MiddleLeft;
             RectTransform detailsRect = details.rectTransform;
             detailsRect.anchorMin = Vector2.zero;
             detailsRect.anchorMax = new Vector2(1f, 0.62f);
-            detailsRect.offsetMin = new Vector2(18f, 10f);
-            detailsRect.offsetMax = new Vector2(-16f, 0f);
+            detailsRect.offsetMin = new Vector2(20f, 10f);
+            detailsRect.offsetMax = new Vector2(-18f, 0f);
 
             return labelObject.transform;
         }
@@ -196,8 +196,8 @@ namespace ARMenu.Interaction
             line.numCapVertices = 2;
             line.alignment = LineAlignment.View;
             line.sharedMaterial = lineMaterial;
-            line.startColor = new Color(1f, 0.68f, 0.25f, 0.95f);
-            line.endColor = new Color(1f, 0.68f, 0.25f, 0.75f);
+            line.startColor = new Color(0.878f, 0.545f, 0.388f, 0.95f);
+            line.endColor = new Color(0.639f, 0.267f, 0.122f, 0.85f);
             line.shadowCastingMode = ShadowCastingMode.Off;
             line.receiveShadows = false;
             return line;

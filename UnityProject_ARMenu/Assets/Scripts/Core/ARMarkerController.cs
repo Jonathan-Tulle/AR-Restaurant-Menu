@@ -3,6 +3,9 @@ using UnityEngine;
 using ARMenu.Data;
 using ARMenu.Interaction;
 using ARMenu.UI;
+#if ENABLE_INPUT_SYSTEM
+using UnityEngine.InputSystem;
+#endif
 
 namespace ARMenu.Core
 {
@@ -123,19 +126,54 @@ namespace ARMenu.Core
             // Keyboard shortcut 1 to 0 for 10 markers
             for (int i = 0; i < 10; i++)
             {
-                KeyCode key = KeyCode.Alpha1 + i;
-                if (i == 9) key = KeyCode.Alpha0;
-
-                if (Input.GetKeyDown(key))
+                if (WasDigitKeyPressed(i))
                 {
                     SimulateMarkerScan(i);
                 }
             }
 
+            if (WasBackOrEscapePressed())
+            {
+                if (uiManager == null || !uiManager.HasOpenModal())
+                {
+                    OnMarkerLost();
+                }
+            }
+        }
+
+        private bool WasDigitKeyPressed(int index)
+        {
+#if ENABLE_INPUT_SYSTEM
+            Keyboard keyboard = Keyboard.current;
+            if (keyboard != null)
+            {
+                Key key = index == 9 ? Key.Digit0 : (Key)((int)Key.Digit1 + index);
+                if (keyboard[key].wasPressedThisFrame) return true;
+            }
+#endif
+#if ENABLE_LEGACY_INPUT_MANAGER
+            KeyCode legacyKey = index == 9 ? KeyCode.Alpha0 : (KeyCode)((int)KeyCode.Alpha1 + index);
+            if (Input.GetKeyDown(legacyKey)) return true;
+#endif
+            return false;
+        }
+
+        private bool WasBackOrEscapePressed()
+        {
+#if ENABLE_INPUT_SYSTEM
+            Keyboard keyboard = Keyboard.current;
+            if (keyboard != null && (keyboard.escapeKey.wasPressedThisFrame || keyboard.backspaceKey.wasPressedThisFrame))
+            {
+                return true;
+            }
+#endif
+#if ENABLE_LEGACY_INPUT_MANAGER
             if (Input.GetKeyDown(KeyCode.Escape) || Input.GetKeyDown(KeyCode.Backspace))
             {
-                OnMarkerLost();
+                return true;
             }
+#endif
+            return false;
         }
 
         /// <summary>
@@ -174,6 +212,17 @@ namespace ARMenu.Core
             {
                 OnMarkerLost();
             }
+        }
+
+        public int GetLoadedModelCount()
+        {
+            if (food3DModels == null) return 0;
+            int count = 0;
+            foreach (var model in food3DModels)
+            {
+                if (model != null) count++;
+            }
+            return count;
         }
 
         public bool HasModelForIndex(int index)
