@@ -3,19 +3,21 @@ using UnityEngine;
 using UnityEngine.Rendering;
 using UnityEngine.UI;
 using ARMenu.Data;
+using ARMenu.UI;
 
 namespace ARMenu.Interaction
 {
     public class IngredientCalloutController : MonoBehaviour
     {
-        private const float LabelWidth = 600f;
-        private const float LabelHeight = 180f;
-        private const float LabelScale = 0.00008f;
+        private const float LabelWidth = 560f;
+        private const float LabelHeight = 164f;
+        private const float LabelScale = 0.00013f;
 
         private sealed class CalloutVisual
         {
             public Transform hotspot;
             public Transform label;
+            public Canvas labelCanvas;
             public LineRenderer line;
             public Vector2 labelOffset;
         }
@@ -46,6 +48,10 @@ namespace ARMenu.Interaction
             }
 
             SetVisible(visible);
+            if (visible)
+            {
+                UpdateCalloutPositions();
+            }
         }
 
         public void SetVisible(bool visible)
@@ -64,20 +70,9 @@ namespace ARMenu.Interaction
                 return;
             }
 
-            Shader unlitShader = Shader.Find("Universal Render Pipeline/Unlit");
-            if (unlitShader == null)
-            {
-                unlitShader = Shader.Find("Unlit/Color");
-            }
-
-            if (unlitShader == null)
-            {
-                Debug.LogError("[IngredientCalloutController] No supported unlit shader is available for callout pins.");
-                return;
-            }
-
-            pinMaterial = CreateMaterial(unlitShader, new Color(0.639f, 0.267f, 0.122f, 1f));
-            lineMaterial = CreateMaterial(unlitShader, new Color(0.878f, 0.545f, 0.388f, 1f));
+            Shader resolvedShader = ResolveSafeCalloutShader();
+            pinMaterial = CreateMaterial(resolvedShader, UIDesignTokens.AccentActive);
+            lineMaterial = CreateMaterial(resolvedShader, new Color(0.878f, 0.545f, 0.388f, 1f));
             visualRoot = new GameObject("ProceduralIngredientCallouts");
             visualRoot.transform.SetParent(transform, false);
 
@@ -107,21 +102,23 @@ namespace ARMenu.Interaction
                 Collider hotspotCollider = hotspotObject.GetComponent<Collider>();
                 if (hotspotCollider != null) Destroy(hotspotCollider);
                 Renderer hotspotRenderer = hotspotObject.GetComponent<Renderer>();
-                if (hotspotRenderer != null) hotspotRenderer.sharedMaterial = pinMaterial;
+                if (hotspotRenderer != null && pinMaterial != null) hotspotRenderer.sharedMaterial = pinMaterial;
 
-                Transform label = CreateLabel(i, data);
+                Canvas labelCanvas;
+                Transform label = CreateLabel(i, data, out labelCanvas);
                 LineRenderer line = CreateLine(i);
                 callouts.Add(new CalloutVisual
                 {
                     hotspot = hotspotObject.transform,
                     label = label,
+                    labelCanvas = labelCanvas,
                     line = line,
                     labelOffset = GetLabelOffset(i)
                 });
             }
         }
 
-        private Transform CreateLabel(int index, IngredientCalloutData data)
+        private Transform CreateLabel(int index, IngredientCalloutData data, out Canvas outCanvas)
         {
             GameObject labelObject = new GameObject(
                 $"IngredientLabel_{index + 1}",
@@ -132,6 +129,7 @@ namespace ARMenu.Interaction
             labelObject.transform.localScale = Vector3.one * LabelScale;
 
             Canvas canvas = labelObject.GetComponent<Canvas>();
+            outCanvas = canvas;
             canvas.renderMode = RenderMode.WorldSpace;
             canvas.worldCamera = targetCamera;
             canvas.overrideSorting = true;
@@ -149,14 +147,14 @@ namespace ARMenu.Interaction
             RectTransform panelRect = panel.GetComponent<RectTransform>();
             Stretch(panelRect);
             Image panelImage = panel.GetComponent<Image>();
-            panelImage.color = new Color(0.969f, 0.957f, 0.933f, 0.97f);
+            panelImage.color = UIDesignTokens.LinenPanel;
             panelImage.raycastTarget = false;
             Outline outline = panel.GetComponent<Outline>();
-            outline.effectColor = new Color(0.541f, 0.506f, 0.459f, 1f);
-            outline.effectDistance = new Vector2(2f, -2f);
+            outline.effectColor = UIDesignTokens.AccentActive;
+            outline.effectDistance = new Vector2(3f, -3f);
 
             Text title = CreateLabelText("IngredientName", panel.transform, data.ingredientName, 32, FontStyle.Bold);
-            title.color = new Color(0.639f, 0.267f, 0.122f, 1f);
+            title.color = UIDesignTokens.AccentActive;
             title.alignment = TextAnchor.MiddleLeft;
             RectTransform titleRect = title.rectTransform;
             titleRect.anchorMin = new Vector2(0f, 0.56f);
@@ -164,16 +162,14 @@ namespace ARMenu.Interaction
             titleRect.offsetMin = new Vector2(20f, 0f);
             titleRect.offsetMax = new Vector2(-18f, -10f);
 
-            string allergens = data.allergens == AllergenType.None
-                ? "Bebas alergen utama"
-                : data.allergens.ToString().Replace(", ", ", ");
+            string allergens = FormatAllergensIndonesian(data.allergens);
             Text details = CreateLabelText(
                 "IngredientDetails",
                 panel.transform,
-                $"Estimasi {data.estimatedCalories} kcal\nAlergen: {allergens}",
+                $"Estimasi {data.estimatedCalories} kkal\nAlergen: {allergens}",
                 24,
                 FontStyle.Normal);
-            details.color = new Color(0.122f, 0.114f, 0.102f, 1f);
+            details.color = UIDesignTokens.InkPrimary;
             details.alignment = TextAnchor.MiddleLeft;
             RectTransform detailsRect = details.rectTransform;
             detailsRect.anchorMin = Vector2.zero;
@@ -191,16 +187,47 @@ namespace ARMenu.Interaction
             LineRenderer line = lineObject.AddComponent<LineRenderer>();
             line.useWorldSpace = true;
             line.positionCount = 2;
-            line.startWidth = 0.0005f;
-            line.endWidth = 0.0005f;
-            line.numCapVertices = 2;
+            line.startWidth = 0.0018f;
+            line.endWidth = 0.0014f;
+            line.numCapVertices = 3;
             line.alignment = LineAlignment.View;
-            line.sharedMaterial = lineMaterial;
-            line.startColor = new Color(0.878f, 0.545f, 0.388f, 0.95f);
-            line.endColor = new Color(0.639f, 0.267f, 0.122f, 0.85f);
+            line.sharedMaterial = lineMaterial != null ? lineMaterial : Canvas.GetDefaultCanvasMaterial();
+            line.startColor = UIDesignTokens.AccentActive;
+            line.endColor = UIDesignTokens.LinenPanel;
             line.shadowCastingMode = ShadowCastingMode.Off;
             line.receiveShadows = false;
             return line;
+        }
+
+        private static Shader ResolveSafeCalloutShader()
+        {
+            string[] candidates =
+            {
+                "Sprites/Default",
+                "Universal Render Pipeline/Unlit",
+                "UI/Default",
+                "Unlit/Color",
+                "Universal Render Pipeline/Lit",
+                "Standard"
+            };
+            foreach (string shaderName in candidates)
+            {
+                Shader s = Shader.Find(shaderName);
+                if (s != null) return s;
+            }
+            return null;
+        }
+
+        private static string FormatAllergensIndonesian(AllergenType allergens)
+        {
+            if (allergens == AllergenType.None) return "Bebas alergen utama";
+            var items = new List<string>();
+            if ((allergens & AllergenType.Gluten) != 0) items.Add("Gluten");
+            if ((allergens & AllergenType.Dairy) != 0) items.Add("Susu");
+            if ((allergens & AllergenType.Nuts) != 0) items.Add("Kacang");
+            if ((allergens & AllergenType.Seafood) != 0) items.Add("Seafood");
+            if ((allergens & AllergenType.Eggs) != 0) items.Add("Telur");
+            return items.Count == 0 ? "Bebas alergen utama" : string.Join(", ", items);
         }
 
         private Text CreateLabelText(string objectName, Transform parent, string value, int fontSize, FontStyle style)
@@ -294,7 +321,9 @@ namespace ARMenu.Interaction
 
         private Material CreateMaterial(Shader shader, Color color)
         {
-            Material material = new Material(shader);
+            Material material = shader != null
+                ? new Material(shader)
+                : new Material(Canvas.GetDefaultCanvasMaterial());
             material.color = color;
             if (material.HasProperty("_BaseColor")) material.SetColor("_BaseColor", color);
             return material;
@@ -323,6 +352,11 @@ namespace ARMenu.Interaction
 
         private void LateUpdate()
         {
+            UpdateCalloutPositions();
+        }
+
+        private void UpdateCalloutPositions()
+        {
             if (visualRoot == null || !visualRoot.activeInHierarchy) return;
             if (targetCamera == null) targetCamera = Camera.main;
             if (targetCamera == null) return;
@@ -336,14 +370,18 @@ namespace ARMenu.Interaction
                 Mathf.Abs(transform.lossyScale.y),
                 Mathf.Abs(transform.lossyScale.z));
             float modelRadius = Vector3.Scale(modelBounds.extents, absoluteScale).magnitude;
-            float frontDistance = modelRadius + 0.015f;
+            float frontDistance = modelRadius + 0.018f;
 
             foreach (CalloutVisual callout in callouts)
             {
+                if (callout.labelCanvas != null && callout.labelCanvas.worldCamera == null)
+                {
+                    callout.labelCanvas.worldCamera = targetCamera;
+                }
                 float halfWidth = LabelWidth * callout.label.lossyScale.x * 0.5f;
                 float halfHeight = LabelHeight * callout.label.lossyScale.y * 0.5f;
-                float horizontalOffset = modelRadius * 0.15f + halfWidth + 0.012f;
-                float verticalOffset = modelRadius * 0.12f + halfHeight + 0.012f;
+                float horizontalOffset = modelRadius * 0.18f + halfWidth + 0.014f;
+                float verticalOffset = modelRadius * 0.15f + halfHeight + 0.014f;
                 callout.label.position = centerWorld
                     + targetCamera.transform.right * (callout.labelOffset.x * horizontalOffset)
                     + targetCamera.transform.up * (callout.labelOffset.y * verticalOffset)

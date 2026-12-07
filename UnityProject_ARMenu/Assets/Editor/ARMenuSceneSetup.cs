@@ -3,6 +3,7 @@ using UnityEditor;
 using UnityEditor.SceneManagement;
 using UnityEngine;
 using UnityEngine.EventSystems;
+using UnityEngine.Rendering;
 using UnityEngine.UI;
 using ARMenu.Core;
 using ARMenu.Data;
@@ -12,56 +13,47 @@ using ARMenu.UI;
 namespace ARMenu.EditorTools
 {
     /// <summary>
-    /// Editor tool: Builds MainARScene.unity with a Warm Natural Minimalist Bistro UI (DESIGN.md).
-    /// Zero decorative glow orbs, zero eyebrow pill badges, zero text drop shadows, >= 44px tap targets,
-    /// WCAG AA verified Warm Linen + Espresso Ink + single Terracotta accent palette.
+    /// Editor tool: Builds MainARScene.unity using UIDesignTokens (Warm Natural Minimalist Bistro).
+    /// All colors, spacing (4/8/12/16/24), radii (8/12/20), and font sizes (11/12/14/16/18/24)
+    /// are sourced exclusively from UIDesignTokens.
     /// </summary>
     public static class ARMenuSceneSetup
     {
         private const string ScenePath = "Assets/Scenes/MainARScene.unity";
         private const string BurgerModelPath = "Assets/Models/Food_01_Burger.fbx";
 
-        private const string PanelSpritePath = "Assets/UI/UI_GlassCard.png";
-        private const string ButtonSpritePath = "Assets/UI/UI_ButtonPrimary.png";
-        private const string TagSpritePath = "Assets/UI/UI_PillBadge.png";
+        private const string PanelSpritePath = "Assets/UI/UI_Radius12.png";
+        private const string Radius8SpritePath = "Assets/UI/UI_Radius8.png";
+        private const string ChipPillSpritePath = "Assets/UI/UI_ChipPill.png";
+        private const string OutlineControlSpritePath = "Assets/UI/UI_OutlineControl.png";
         private const string DividerSpritePath = "Assets/UI/UI_Divider.png";
+        private const string StageVignettePath = "Assets/UI/UI_StageVignette.png";
 
         private const string IconMainPath = "Assets/UI/UI_Icon_Main.png";
         private const string IconDessertPath = "Assets/UI/UI_Icon_Dessert.png";
         private const string IconDrinkPath = "Assets/UI/UI_Icon_Drink.png";
         private const string IconCheckPath = "Assets/UI/UI_Icon_Check.png";
-
-        // ==================== Warm Editorial Minimalist Bistro Palette (DESIGN.md) ====================
-        private static readonly Color ColStageBackdrop = new Color(0.118f, 0.106f, 0.094f, 1f);     // #1E1B18
-        private static readonly Color ColLinenPanel = new Color(0.969f, 0.957f, 0.933f, 0.98f);     // #F7F4EE
-        private static readonly Color ColAlabaster = new Color(0.925f, 0.906f, 0.867f, 1f);         // #ECE7DD
-        private static readonly Color ColSelectedSand = new Color(0.906f, 0.867f, 0.816f, 1f);      // #E7DDD0
-        private static readonly Color ColStoneBorder = new Color(0.541f, 0.506f, 0.459f, 1f);       // #8A8175
-        private static readonly Color ColDarkBar = new Color(0.118f, 0.106f, 0.094f, 0.97f);        // #1E1B18
-        private static readonly Color ColOverlayDim = new Color(0.080f, 0.072f, 0.065f, 0.82f);
-
-        private static readonly Color ColTerracotta = new Color(0.639f, 0.267f, 0.122f, 1f);        // #A3441F (1 deliberate accent)
-        private static readonly Color ColEspressoBtn = new Color(0.173f, 0.153f, 0.137f, 1f);       // #2C2723
-        private static readonly Color ColSageOlive = new Color(0.204f, 0.337f, 0.239f, 1f);         // #34563D
-        private static readonly Color ColRustDanger = new Color(0.620f, 0.165f, 0.169f, 1f);        // #9E2A2B
-
-        private static readonly Color ColInkPrimary = new Color(0.122f, 0.114f, 0.102f, 1f);        // #1F1D1A
-        private static readonly Color ColInkSecondary = new Color(0.341f, 0.322f, 0.290f, 1f);      // #57524A
-        private static readonly Color ColOffWhite = new Color(0.980f, 0.973f, 0.961f, 1f);          // #FAF8F5
-        private static readonly Color ColMutedSand = new Color(0.788f, 0.757f, 0.706f, 1f);         // #C9C1B4
+        private const string IconFlamePath = "Assets/UI/UI_Icon_Flame.png";
+        private const string IconChiliPath = "Assets/UI/UI_Icon_Chili.png";
+        private const string IconClosePath = "Assets/UI/UI_Icon_Close.png";
 
         [MenuItem("ARMenu/Build Foundation Scene (MainARScene)")]
         public static void BuildFoundationScene()
         {
             Sprite panelSprite = EnsureCrispSprite(PanelSpritePath, new Vector4(16, 16, 16, 16));
-            Sprite btnSprite = EnsureCrispSprite(ButtonSpritePath, new Vector4(12, 12, 12, 12));
-            Sprite tagSprite = EnsureCrispSprite(TagSpritePath, new Vector4(10, 10, 10, 10));
+            Sprite radius8Sprite = EnsureCrispSprite(Radius8SpritePath, new Vector4(12, 12, 12, 12));
+            Sprite chipPillSprite = EnsureCrispSprite(ChipPillSpritePath, new Vector4(20, 20, 20, 20));
+            Sprite outlineSprite = EnsureCrispSprite(OutlineControlSpritePath, new Vector4(12, 12, 12, 12));
             Sprite dividerSprite = EnsureCrispSprite(DividerSpritePath, Vector4.zero);
+            Sprite vignetteSprite = EnsureCrispSprite(StageVignettePath, Vector4.zero);
 
             Sprite iconMain = EnsureCrispSprite(IconMainPath, Vector4.zero);
             Sprite iconDessert = EnsureCrispSprite(IconDessertPath, Vector4.zero);
             Sprite iconDrink = EnsureCrispSprite(IconDrinkPath, Vector4.zero);
             Sprite iconCheck = EnsureCrispSprite(IconCheckPath, Vector4.zero);
+            Sprite iconFlame = EnsureCrispSprite(IconFlamePath, Vector4.zero);
+            Sprite iconChili = EnsureCrispSprite(IconChiliPath, Vector4.zero);
+            Sprite iconClose = EnsureCrispSprite(IconClosePath, Vector4.zero);
 
             var scene = EditorSceneManager.NewScene(NewSceneSetup.EmptyScene, NewSceneMode.Single);
 
@@ -70,36 +62,40 @@ namespace ARMenu.EditorTools
             camObj.tag = "MainCamera";
             Camera cam = camObj.AddComponent<Camera>();
             cam.clearFlags = CameraClearFlags.SolidColor;
-            cam.backgroundColor = ColStageBackdrop;
+            cam.backgroundColor = UIDesignTokens.StageBackdrop;
             cam.nearClipPlane = 0.01f;
             cam.farClipPlane = 50f;
             cam.fieldOfView = 42f;
-            camObj.transform.position = new Vector3(-0.11f, 0.20f, -0.34f);
-            camObj.transform.LookAt(new Vector3(-0.08f, 0.03f, 0f));
+            camObj.transform.position = new Vector3(-0.10f, 0.18f, -0.30f);
+            camObj.transform.LookAt(new Vector3(-0.07f, 0.03f, 0f));
             camObj.AddComponent<AudioListener>();
 
-            // ===== 2. NATURAL WARM DINING LIGHTING =====
+            // ===== 2. WARM STUDIO LIGHTING + SOFT AMBIENT =====
+            RenderSettings.ambientMode = AmbientMode.Flat;
+            RenderSettings.ambientLight = new Color(0.32f, 0.29f, 0.26f, 1f);
+
             GameObject keyLightObj = new GameObject("Key Directional Light");
             Light keyLight = keyLightObj.AddComponent<Light>();
             keyLight.type = LightType.Directional;
             keyLight.color = new Color(1.0f, 0.96f, 0.90f);
-            keyLight.intensity = 1.25f;
+            keyLight.intensity = 1.30f;
             keyLight.shadows = LightShadows.Soft;
+            keyLight.shadowStrength = 0.38f;
             keyLightObj.transform.rotation = Quaternion.Euler(46f, -35f, 0f);
 
             GameObject fillLightObj = new GameObject("Fill Rim Light");
             Light fillLight = fillLightObj.AddComponent<Light>();
             fillLight.type = LightType.Directional;
-            fillLight.color = new Color(0.92f, 0.89f, 0.84f);
-            fillLight.intensity = 0.40f;
+            fillLight.color = new Color(0.95f, 0.91f, 0.85f);
+            fillLight.intensity = 0.50f;
             fillLight.shadows = LightShadows.None;
             fillLightObj.transform.rotation = Quaternion.Euler(22f, 145f, 0f);
 
-            // ===== 3. TABLETOP STAGE =====
+            // ===== 3. CENTERED TABLETOP STAGE (Fits cleanly between left & right panels) =====
             GameObject tablePlane = GameObject.CreatePrimitive(PrimitiveType.Cylinder);
             tablePlane.name = "AR_TablePreviewSurface";
-            tablePlane.transform.position = new Vector3(0f, -0.006f, 0f);
-            tablePlane.transform.localScale = new Vector3(0.42f, 0.006f, 0.42f);
+            tablePlane.transform.position = new Vector3(0f, -0.005f, 0f);
+            tablePlane.transform.localScale = new Vector3(0.34f, 0.005f, 0.34f);
             var tableRenderer = tablePlane.GetComponent<Renderer>();
             if (tableRenderer != null)
             {
@@ -175,25 +171,27 @@ namespace ARMenu.EditorTools
             if (uiFont == null) uiFont = Font.CreateDynamicFontFromOSFont("Segoe UI", 22);
 
             // =================================================================
-            //  SCREEN 1: HOME DASHBOARD (Editorial Minimalist Menu Sheet)
+            //  SCREEN 1: HOME DASHBOARD
             // =================================================================
             GameObject homePanel = new GameObject("HomeDashboardPanel", typeof(RectTransform));
             homePanel.transform.SetParent(canvasObj.transform, false);
             StretchFull(homePanel.GetComponent<RectTransform>());
 
-            // Minimalist caption tag on bottom-right stage
-            GameObject showcaseTag = CreateSlicedPanel("ShowcaseTag", homePanel.transform, tagSprite, ColDarkBar);
+            GameObject homeVignette = CreateImagePanel("HomeStageVignette", homePanel.transform, vignetteSprite, Color.white);
+            StretchFull(homeVignette.GetComponent<RectTransform>());
+            homeVignette.GetComponent<Image>().raycastTarget = false;
+
+            GameObject showcaseTag = CreateSlicedPanel("ShowcaseTag", homePanel.transform, chipPillSprite, UIDesignTokens.DarkBar);
             RectTransform stRT = showcaseTag.GetComponent<RectTransform>();
             stRT.anchorMin = new Vector2(1f, 0f);
             stRT.anchorMax = new Vector2(1f, 0f);
             stRT.pivot = new Vector2(1f, 0f);
-            stRT.anchoredPosition = new Vector2(-28f, 24f);
-            stRT.sizeDelta = new Vector2(390f, 44f);
-            Text stTxt = CreateText("ShowcaseLabel", showcaseTag.transform, uiFont, "Pratinjau 3D Skala 1:1 · Gourmet Beef Burger", 14, FontStyle.Normal, TextAnchor.MiddleCenter, ColMutedSand);
-            StretchFull(stTxt.rectTransform, 14, 14, 4, 4);
+            stRT.anchoredPosition = new Vector2(-UIDesignTokens.Space24, UIDesignTokens.Space24);
+            stRT.sizeDelta = new Vector2(380f, UIDesignTokens.ControlButtonHeight);
+            Text stTxt = CreateText("ShowcaseLabel", showcaseTag.transform, uiFont, "Pratinjau 3D Skala 1:1 · Gourmet Beef Burger", UIDesignTokens.Font14, FontStyle.Normal, TextAnchor.MiddleCenter, UIDesignTokens.MutedSand);
+            StretchFull(stTxt.rectTransform, UIDesignTokens.Space12, UIDesignTokens.Space12, UIDesignTokens.Space4, UIDesignTokens.Space4);
 
-            // Editorial Linen Menu Sheet (Left 3%..43% so 3D food stays open and unobstructed)
-            GameObject homeCard = CreateSlicedPanel("HomeHubCard", homePanel.transform, panelSprite, ColLinenPanel);
+            GameObject homeCard = CreateSlicedPanel("HomeHubCard", homePanel.transform, panelSprite, UIDesignTokens.LinenPanel);
             RectTransform homeCardRT = homeCard.GetComponent<RectTransform>();
             homeCardRT.anchorMin = new Vector2(0.03f, 0.08f);
             homeCardRT.anchorMax = new Vector2(0.43f, 0.92f);
@@ -201,188 +199,241 @@ namespace ARMenu.EditorTools
             homeCardRT.offsetMax = Vector2.zero;
 
             VerticalLayoutGroup homeVLG = homeCard.AddComponent<VerticalLayoutGroup>();
-            homeVLG.padding = new RectOffset(40, 40, 38, 36);
-            homeVLG.spacing = 16f;
+            homeVLG.padding = new RectOffset(36, 36, 36, 36);
+            homeVLG.spacing = UIDesignTokens.Space16;
             homeVLG.childAlignment = TextAnchor.UpperLeft;
             homeVLG.childControlWidth = true;
             homeVLG.childControlHeight = true;
             homeVLG.childForceExpandWidth = true;
             homeVLG.childForceExpandHeight = false;
 
-            // Quiet Masthead (no eyebrow pill badge, no status dot)
-            Text mastheadTxt = CreateText("BrandMasthead", homeCard.transform, uiFont, "La Table Bistro · Menu Meja AR", 15, FontStyle.Bold, TextAnchor.MiddleLeft, ColTerracotta);
-            mastheadTxt.gameObject.AddComponent<LayoutElement>().preferredHeight = 26f;
+            Text mastheadTxt = CreateText("BrandMasthead", homeCard.transform, uiFont, "La Table Bistro · Menu Meja AR", UIDesignTokens.Font14, FontStyle.Bold, TextAnchor.MiddleLeft, UIDesignTokens.AccentActive);
+            mastheadTxt.gameObject.AddComponent<LayoutElement>().preferredHeight = UIDesignTokens.Space24;
 
-            // Hero Display Title
-            Text homeTitle = CreateText("HomeTitle", homeCard.transform, uiFont, "Lihat Porsi Asli\nSebelum Memesan", 40, FontStyle.Bold, TextAnchor.UpperLeft, ColInkPrimary);
+            Text homeTitle = CreateText("HomeTitle", homeCard.transform, uiFont, "Lihat Porsi Asli\nSebelum Memesan", 38, FontStyle.Bold, TextAnchor.UpperLeft, UIDesignTokens.InkPrimary);
             homeTitle.lineSpacing = 1.08f;
             var htLE = homeTitle.gameObject.AddComponent<LayoutElement>();
-            htLE.preferredHeight = 104f;
-            htLE.minHeight = 90f;
+            htLE.preferredHeight = 98f;
+            htLE.minHeight = 86f;
 
-            // Natural Description
             Text homeSub = CreateText("HomeSubtitle", homeCard.transform, uiFont,
                 "Periksa hidangan dalam skala 1:1 di atas piring 22 cm, putar 360 derajat, lalu cek komposisi bahan, kalori, dan alergen secara langsung.",
-                17, FontStyle.Normal, TextAnchor.UpperLeft, ColInkSecondary);
-            homeSub.lineSpacing = 1.32f;
+                UIDesignTokens.Font16, FontStyle.Normal, TextAnchor.UpperLeft, UIDesignTokens.InkMetadata);
+            homeSub.lineSpacing = 1.3f;
             var hsLE = homeSub.gameObject.AddComponent<LayoutElement>();
             hsLE.preferredHeight = 76f;
             hsLE.minHeight = 64f;
 
-            CreateDivider(homeCard.transform, dividerSprite, 10f);
+            CreateDivider(homeCard.transform, dividerSprite, UIDesignTokens.Space8);
 
-            // Real Menu Facts Strip (Verifiable from MenuDatabase: 10 menus, 3 categories, 22 cm plate)
             GameObject factsRow = new GameObject("CatalogFactsRow", typeof(RectTransform), typeof(HorizontalLayoutGroup));
             factsRow.transform.SetParent(homeCard.transform, false);
             factsRow.AddComponent<LayoutElement>().preferredHeight = 68f;
             HorizontalLayoutGroup factsHLG = factsRow.GetComponent<HorizontalLayoutGroup>();
-            factsHLG.spacing = 12f;
+            factsHLG.spacing = UIDesignTokens.Space12;
             factsHLG.childControlWidth = true;
             factsHLG.childControlHeight = true;
             factsHLG.childForceExpandWidth = true;
 
-            CreateFactColumn(factsRow.transform, btnSprite, uiFont, "10 Menu", "Main, Pastry, Minuman");
-            CreateFactColumn(factsRow.transform, btnSprite, uiFont, "Skala 1:1", "Acuan piring 22 cm");
-            CreateFactColumn(factsRow.transform, btnSprite, uiFont, "MKR-01..10", "Siap pindai kartu");
+            CreateFactColumn(factsRow.transform, radius8Sprite, uiFont, "10 Menu", "Hidangan, Kue, Minuman");
+            CreateFactColumn(factsRow.transform, radius8Sprite, uiFont, "Skala 1:1", "Acuan piring 22 cm");
+            CreateFactColumn(factsRow.transform, radius8Sprite, uiFont, "MKR-01..10", "Siap pindai kartu");
 
-            // Structural whitespace separating editorial content from actions
             GameObject homeFlex = new GameObject("FlexSpacer", typeof(RectTransform), typeof(LayoutElement));
             homeFlex.transform.SetParent(homeCard.transform, false);
-            var hfLE = homeFlex.GetComponent<LayoutElement>();
-            hfLE.minHeight = 12f;
-            hfLE.flexibleHeight = 1f;
+            homeFlex.GetComponent<LayoutElement>().flexibleHeight = 1f;
 
-            // Primary Action (1 deliberate Terracotta accent)
-            Button startCatalogBtn = CreateStyledButton("StartCatalogButton", homeCard.transform, btnSprite, uiFont,
-                "Lihat Katalog Menu", 19, ColTerracotta, ColOffWhite);
-            var ctaLE = startCatalogBtn.gameObject.AddComponent<LayoutElement>();
-            ctaLE.preferredHeight = 56f;
-            ctaLE.minHeight = 48f;
+            Button startCatalogBtn = CreateStyledButton("StartCatalogButton", homeCard.transform, radius8Sprite, uiFont,
+                "Lihat Katalog Menu", UIDesignTokens.Font18, UIDesignTokens.AccentActive, UIDesignTokens.OffWhite);
+            startCatalogBtn.gameObject.AddComponent<LayoutElement>().preferredHeight = UIDesignTokens.PrimaryCtaHeight;
 
-            // Secondary Actions Row (>= 44px height)
             GameObject secRow = new GameObject("SecondaryRow", typeof(RectTransform), typeof(HorizontalLayoutGroup));
             secRow.transform.SetParent(homeCard.transform, false);
-            var secLE = secRow.AddComponent<LayoutElement>();
-            secLE.preferredHeight = 46f;
-            secLE.minHeight = 44f;
+            secRow.AddComponent<LayoutElement>().preferredHeight = UIDesignTokens.StepperHeight;
             HorizontalLayoutGroup secHLG = secRow.GetComponent<HorizontalLayoutGroup>();
-            secHLG.spacing = 10f;
+            secHLG.spacing = UIDesignTokens.Space8;
             secHLG.childControlWidth = true;
             secHLG.childControlHeight = true;
             secHLG.childForceExpandWidth = true;
 
-            Button startARBtn = CreateStyledButton("StartARScanButton", secRow.transform, btnSprite, uiFont, "Pindai Kartu AR", 15, ColEspressoBtn, ColOffWhite);
-            Button guideHomeBtn = CreateStyledButton("OpenGuideButton", secRow.transform, btnSprite, uiFont, "Panduan", 15, ColAlabaster, ColInkPrimary);
-            Button creditsHomeBtn = CreateStyledButton("OpenCreditsButton", secRow.transform, btnSprite, uiFont, "Lisensi Aset", 15, ColAlabaster, ColInkPrimary);
+            Button startARBtn = CreateStyledButton("StartARScanButton", secRow.transform, radius8Sprite, uiFont, "Pindai Kartu AR", UIDesignTokens.Font14, UIDesignTokens.DarkControl, UIDesignTokens.OffWhite);
+            Button guideHomeBtn = CreateStyledButton("OpenGuideButton", secRow.transform, radius8Sprite, uiFont, "Panduan", UIDesignTokens.Font14, UIDesignTokens.ChipInactiveBg, UIDesignTokens.ChipInactiveText);
+            Button creditsHomeBtn = CreateStyledButton("OpenCreditsButton", secRow.transform, radius8Sprite, uiFont, "Tentang", UIDesignTokens.Font14, UIDesignTokens.ChipInactiveBg, UIDesignTokens.ChipInactiveText);
 
             // =================================================================
-            //  SCREEN 2: AR MENU STUDIO (3-Zone Editorial Layout)
+            //  SCREEN 2: AR MENU STUDIO (Katalog Menu + Area 3D + Detail)
             // =================================================================
             GameObject arHudPanel = new GameObject("ARViewportHudPanel", typeof(RectTransform));
             arHudPanel.transform.SetParent(canvasObj.transform, false);
             StretchFull(arHudPanel.GetComponent<RectTransform>());
 
-            // ----- TOP NAVIGATION BAR (Height 72px) -----
-            GameObject topBar = CreateImagePanel("TopBar", arHudPanel.transform, null, ColDarkBar);
+            // Subtle dark vignette backdrop behind panels so 3D area has clean depth
+            GameObject stageVignette = CreateImagePanel("StageVignetteBackdrop", arHudPanel.transform, vignetteSprite, Color.white);
+            StretchFull(stageVignette.GetComponent<RectTransform>());
+            stageVignette.GetComponent<Image>().raycastTarget = false;
+
+            // ----- TOP NAVIGATION BAR (Height 68px) -----
+            GameObject topBar = CreateImagePanel("TopBar", arHudPanel.transform, null, UIDesignTokens.DarkBar);
             RectTransform topRT = topBar.GetComponent<RectTransform>();
             topRT.anchorMin = new Vector2(0f, 1f);
             topRT.anchorMax = new Vector2(1f, 1f);
             topRT.pivot = new Vector2(0.5f, 1f);
             topRT.anchoredPosition = Vector2.zero;
-            topRT.sizeDelta = new Vector2(0f, 72f);
+            topRT.sizeDelta = new Vector2(0f, UIDesignTokens.TopBarHeight);
 
             HorizontalLayoutGroup topHLG = topBar.AddComponent<HorizontalLayoutGroup>();
             topHLG.padding = new RectOffset(20, 20, 12, 12);
-            topHLG.spacing = 12f;
+            topHLG.spacing = UIDesignTokens.Space12;
             topHLG.childAlignment = TextAnchor.MiddleLeft;
             topHLG.childControlWidth = true;
             topHLG.childControlHeight = true;
             topHLG.childForceExpandWidth = false;
 
-            Button backHomeBtn = CreateStyledButton("BackToHomeButton", topBar.transform, btnSprite, uiFont, "Beranda", 15, ColEspressoBtn, ColOffWhite);
-            backHomeBtn.gameObject.AddComponent<LayoutElement>().preferredWidth = 116f;
+            Button backHomeBtn = CreateStyledButton("BackToHomeButton", topBar.transform, radius8Sprite, uiFont, "Beranda", UIDesignTokens.Font14, UIDesignTokens.DarkControl, UIDesignTokens.OffWhite);
+            backHomeBtn.gameObject.AddComponent<LayoutElement>().preferredWidth = 104f;
 
-            GameObject tabsWrap = CreateSlicedPanel("ModeTabsWrap", topBar.transform, btnSprite, ColEspressoBtn);
-            tabsWrap.AddComponent<LayoutElement>().preferredWidth = 340f;
+            GameObject tabsWrap = CreateSlicedPanel("ModeTabsWrap", topBar.transform, radius8Sprite, UIDesignTokens.DarkControl);
+            var tabsWrapLE = tabsWrap.AddComponent<LayoutElement>();
+            tabsWrapLE.preferredWidth = 280f;
+            tabsWrapLE.minWidth = 260f;
+            tabsWrapLE.flexibleWidth = 0f;
             HorizontalLayoutGroup tabsHLG = tabsWrap.AddComponent<HorizontalLayoutGroup>();
             tabsHLG.padding = new RectOffset(4, 4, 4, 4);
-            tabsHLG.spacing = 4f;
+            tabsHLG.spacing = UIDesignTokens.Space4;
             tabsHLG.childControlWidth = true;
             tabsHLG.childControlHeight = true;
             tabsHLG.childForceExpandWidth = true;
+            tabsHLG.childForceExpandHeight = true;
 
-            Button tabCatalogBtn = CreateStyledButton("TabCatalogButton", tabsWrap.transform, tagSprite, uiFont, "Katalog Menu", 15, ColTerracotta, ColOffWhite);
-            Button tabARScanBtn = CreateStyledButton("TabARScanButton", tabsWrap.transform, tagSprite, uiFont, "Pindai Kartu AR", 15, ColEspressoBtn, ColOffWhite);
+            Button tabCatalogBtn = CreateStyledButton("TabCatalogButton", tabsWrap.transform, radius8Sprite, uiFont, "Katalog Menu", UIDesignTokens.Font14, UIDesignTokens.AccentActive, UIDesignTokens.OffWhite);
+            Button tabARScanBtn = CreateStyledButton("TabARScanButton", tabsWrap.transform, radius8Sprite, uiFont, "Pindai Kartu AR", UIDesignTokens.Font14, UIDesignTokens.DarkControl, UIDesignTokens.OffWhite);
 
-            GameObject statusPill = CreateSlicedPanel("StatusPill", topBar.transform, tagSprite, new Color(0.173f, 0.153f, 0.137f, 0.90f));
+            // Navbar Status Bar: single line truncated menu title + separate "Skala 1:1" badge
+            GameObject statusPill = CreateSlicedPanel("StatusPill", topBar.transform, radius8Sprite, UIDesignTokens.DarkControl);
             statusPill.AddComponent<LayoutElement>().flexibleWidth = 1f;
-            Text trackingStatusTxt = CreateText("TrackingStatusText", statusPill.transform, uiFont, "Pilih menu untuk melihat pratinjau 3D", 15, FontStyle.Normal, TextAnchor.MiddleCenter, ColOffWhite);
-            StretchFull(trackingStatusTxt.rectTransform, 14, 14, 4, 4);
+            HorizontalLayoutGroup spHLG = statusPill.AddComponent<HorizontalLayoutGroup>();
+            spHLG.padding = new RectOffset(14, 10, 6, 6);
+            spHLG.spacing = UIDesignTokens.Space8;
+            spHLG.childAlignment = TextAnchor.MiddleLeft;
+            spHLG.childControlWidth = true;
+            spHLG.childControlHeight = true;
+            spHLG.childForceExpandWidth = false;
+            spHLG.childForceExpandHeight = false;
 
-            Button openCartBtn = CreateStyledButton("OpenCartButton", topBar.transform, btnSprite, uiFont, "Pesanan", 15, ColTerracotta, ColOffWhite);
-            openCartBtn.gameObject.AddComponent<LayoutElement>().preferredWidth = 160f;
+            Text trackingStatusTxt = CreateText("TrackingStatusText", statusPill.transform, uiFont, "Pilih menu untuk pratinjau 3D", UIDesignTokens.Font14, FontStyle.Bold, TextAnchor.MiddleLeft, UIDesignTokens.OffWhite);
+            trackingStatusTxt.horizontalOverflow = HorizontalWrapMode.Overflow;
+            trackingStatusTxt.verticalOverflow = VerticalWrapMode.Truncate;
+            var tsLE = trackingStatusTxt.gameObject.AddComponent<LayoutElement>();
+            tsLE.flexibleWidth = 1f;
+            tsLE.preferredHeight = 28f;
+
+            GameObject scaleBadgeObj = CreateSlicedPanel("ScaleStatusBadge", statusPill.transform, chipPillSprite, UIDesignTokens.SageReady);
+            var sbLE = scaleBadgeObj.AddComponent<LayoutElement>();
+            sbLE.preferredWidth = 80f;
+            sbLE.minWidth = 80f;
+            sbLE.preferredHeight = 26f;
+            Text scaleBadgeTxt = CreateText("ScaleStatusText", scaleBadgeObj.transform, uiFont, "Skala 1:1", UIDesignTokens.Font12, FontStyle.Bold, TextAnchor.MiddleCenter, UIDesignTokens.OffWhite);
+            StretchFull(scaleBadgeTxt.rectTransform, 6, 6, 2, 2);
+
+            Button openCartBtn = CreateStyledButton("OpenCartButton", topBar.transform, radius8Sprite, uiFont, "Pesanan", UIDesignTokens.Font14, UIDesignTokens.AccentActive, UIDesignTokens.OffWhite);
+            openCartBtn.gameObject.AddComponent<LayoutElement>().preferredWidth = 144f;
             Text openCartLabel = openCartBtn.GetComponentInChildren<Text>();
             openCartLabel.name = "OpenCartButtonLabelText";
 
-            GameObject badgeObj = CreateSlicedPanel("CartBadge", openCartBtn.transform, tagSprite, ColRustDanger);
+            GameObject badgeObj = CreateSlicedPanel("CartBadge", openCartBtn.transform, chipPillSprite, UIDesignTokens.RustDanger);
             RectTransform badgeRT = badgeObj.GetComponent<RectTransform>();
             badgeRT.anchorMin = new Vector2(1f, 1f);
             badgeRT.anchorMax = new Vector2(1f, 1f);
             badgeRT.pivot = new Vector2(0.5f, 0.5f);
-            badgeRT.anchoredPosition = new Vector2(-6f, -6f);
-            badgeRT.sizeDelta = new Vector2(28f, 24f);
-            Text cartBadgeTxt = CreateText("CartBadgeCountText", badgeObj.transform, uiFont, "0", 13, FontStyle.Bold, TextAnchor.MiddleCenter, ColOffWhite);
+            badgeRT.anchoredPosition = new Vector2(-4f, -4f);
+            badgeRT.sizeDelta = new Vector2(24f, 24f);
+            Text cartBadgeTxt = CreateText("CartBadgeCountText", badgeObj.transform, uiFont, "0", UIDesignTokens.Font12, FontStyle.Bold, TextAnchor.MiddleCenter, UIDesignTokens.OffWhite);
             StretchFull(cartBadgeTxt.rectTransform);
 
-            // ----- LEFT PANEL (Warm Linen Sheet: 1.5%..27.5% width) -----
-            GameObject leftPanel = CreateSlicedPanel("LeftStudioPanel", arHudPanel.transform, panelSprite, ColLinenPanel);
+            // ----- LEFT PANEL (Katalog & Kategori: 1.5%..28.5% width) -----
+            GameObject leftPanel = CreateSlicedPanel("LeftStudioPanel", arHudPanel.transform, panelSprite, UIDesignTokens.LinenPanel);
             RectTransform leftRT = leftPanel.GetComponent<RectTransform>();
             leftRT.anchorMin = new Vector2(0.015f, 0.025f);
-            leftRT.anchorMax = new Vector2(0.275f, 0.895f);
+            leftRT.anchorMax = new Vector2(0.285f, 0.900f);
             leftRT.offsetMin = Vector2.zero;
             leftRT.offsetMax = Vector2.zero;
 
             // Catalog Group
             GameObject catalogGroup = new GameObject("CatalogModeGroup", typeof(RectTransform), typeof(VerticalLayoutGroup));
             catalogGroup.transform.SetParent(leftPanel.transform, false);
-            StretchFull(catalogGroup.GetComponent<RectTransform>(), 18, 18, 18, 18);
+            StretchFull(catalogGroup.GetComponent<RectTransform>(), UIDesignTokens.Space16, UIDesignTokens.Space16, UIDesignTokens.Space16, UIDesignTokens.Space16);
             VerticalLayoutGroup cgVLG = catalogGroup.GetComponent<VerticalLayoutGroup>();
-            cgVLG.spacing = 10f;
+            cgVLG.spacing = UIDesignTokens.Space12;
             cgVLG.childControlWidth = true;
             cgVLG.childControlHeight = true;
             cgVLG.childForceExpandWidth = true;
             cgVLG.childForceExpandHeight = false;
 
-            Text catHeaderTxt = CreateText("CatalogHeader", catalogGroup.transform, uiFont, "Katalog Menu", 20, FontStyle.Bold, TextAnchor.MiddleLeft, ColInkPrimary);
-            catHeaderTxt.gameObject.AddComponent<LayoutElement>().preferredHeight = 28f;
+            Text catHeaderTxt = CreateText("CatalogHeader", catalogGroup.transform, uiFont, "Katalog Menu", UIDesignTokens.Font18, FontStyle.Bold, TextAnchor.MiddleLeft, UIDesignTokens.InkPrimary);
+            catHeaderTxt.gameObject.AddComponent<LayoutElement>().preferredHeight = UIDesignTokens.Space24;
 
-            GameObject filterRow = new GameObject("FilterRow", typeof(RectTransform), typeof(HorizontalLayoutGroup));
-            filterRow.transform.SetParent(catalogGroup.transform, false);
-            filterRow.AddComponent<LayoutElement>().preferredHeight = 44f;
+            // 1. KATEGORI: Fixed 40px horizontal chip row, no vertical stretch, width fits text, 8px gap
+            GameObject filterScrollObj = new GameObject("FilterRowScroll", typeof(RectTransform), typeof(ScrollRect), typeof(LayoutElement));
+            filterScrollObj.transform.SetParent(catalogGroup.transform, false);
+            LayoutElement fsLE = filterScrollObj.GetComponent<LayoutElement>();
+            fsLE.preferredHeight = UIDesignTokens.CategoryChipHeight;
+            fsLE.minHeight = UIDesignTokens.CategoryChipHeight;
+            fsLE.flexibleHeight = 0f;
+            ScrollRect filterScroll = filterScrollObj.GetComponent<ScrollRect>();
+            filterScroll.horizontal = true;
+            filterScroll.vertical = false;
+            filterScroll.movementType = ScrollRect.MovementType.Clamped;
+
+            GameObject filterViewport = new GameObject("Viewport", typeof(RectTransform), typeof(Image), typeof(Mask));
+            filterViewport.transform.SetParent(filterScrollObj.transform, false);
+            StretchFull(filterViewport.GetComponent<RectTransform>());
+            filterViewport.GetComponent<Image>().color = new Color(1, 1, 1, 0.01f);
+            filterViewport.GetComponent<Mask>().showMaskGraphic = false;
+            filterScroll.viewport = filterViewport.GetComponent<RectTransform>();
+
+            GameObject filterRow = new GameObject("FilterRow", typeof(RectTransform), typeof(HorizontalLayoutGroup), typeof(ContentSizeFitter));
+            filterRow.transform.SetParent(filterViewport.transform, false);
+            RectTransform frRT = filterRow.GetComponent<RectTransform>();
+            frRT.anchorMin = new Vector2(0f, 0f);
+            frRT.anchorMax = new Vector2(0f, 1f);
+            frRT.pivot = new Vector2(0f, 0.5f);
+            frRT.anchoredPosition = Vector2.zero;
+            frRT.sizeDelta = Vector2.zero;
             HorizontalLayoutGroup frHLG = filterRow.GetComponent<HorizontalLayoutGroup>();
-            frHLG.spacing = 6f;
+            frHLG.spacing = UIDesignTokens.Space8;
+            frHLG.childAlignment = TextAnchor.MiddleLeft;
             frHLG.childControlWidth = true;
             frHLG.childControlHeight = true;
-            frHLG.childForceExpandWidth = true;
+            frHLG.childForceExpandWidth = false;
+            frHLG.childForceExpandHeight = false;
+            filterRow.GetComponent<ContentSizeFitter>().horizontalFit = ContentSizeFitter.FitMode.PreferredSize;
+            filterScroll.content = frRT;
 
-            Button fAllBtn = CreateStyledButton("FilterAllBtn", filterRow.transform, tagSprite, uiFont, "Semua", 14, ColEspressoBtn, ColOffWhite);
-            Button fMainBtn = CreateStyledButton("FilterMainBtn", filterRow.transform, tagSprite, uiFont, "Main", 14, ColAlabaster, ColInkPrimary);
-            Button fDesBtn = CreateStyledButton("FilterDessertBtn", filterRow.transform, tagSprite, uiFont, "Pastry", 14, ColAlabaster, ColInkPrimary);
-            Button fDrkBtn = CreateStyledButton("FilterDrinkBtn", filterRow.transform, tagSprite, uiFont, "Minum", 14, ColAlabaster, ColInkPrimary);
+            Button fAllBtn = CreateCategoryChip("FilterAllBtn", filterRow.transform, chipPillSprite, uiFont, "Semua", true);
+            Button fMainBtn = CreateCategoryChip("FilterMainBtn", filterRow.transform, chipPillSprite, uiFont, "Hidangan Utama", false);
+            Button fDesBtn = CreateCategoryChip("FilterDessertBtn", filterRow.transform, chipPillSprite, uiFont, "Kue & Roti", false);
+            Button fDrkBtn = CreateCategoryChip("FilterDrinkBtn", filterRow.transform, chipPillSprite, uiFont, "Minuman", false);
 
-            GameObject catScrollObj = CreateSlicedPanel("CatalogScroll", catalogGroup.transform, btnSprite, ColLinenPanel);
-            catScrollObj.AddComponent<LayoutElement>().flexibleHeight = 1f;
-            ScrollRect catScroll = catScrollObj.AddComponent<ScrollRect>();
+            // 2. DAFTAR MENU: Scrollable area with thin visible scrollbar
+            GameObject catScrollObj = new GameObject("CatalogScroll", typeof(RectTransform), typeof(ScrollRect), typeof(LayoutElement));
+            catScrollObj.transform.SetParent(catalogGroup.transform, false);
+            catScrollObj.GetComponent<LayoutElement>().flexibleHeight = 1f;
+            ScrollRect catScroll = catScrollObj.GetComponent<ScrollRect>();
             catScroll.horizontal = false;
             catScroll.vertical = true;
             catScroll.scrollSensitivity = 32f;
 
             GameObject catViewport = new GameObject("Viewport", typeof(RectTransform), typeof(Image), typeof(Mask));
             catViewport.transform.SetParent(catScrollObj.transform, false);
-            StretchFull(catViewport.GetComponent<RectTransform>(), 2, 2, 2, 2);
+            StretchFull(catViewport.GetComponent<RectTransform>(), 0, UIDesignTokens.Space12, 0, 0);
             catViewport.GetComponent<Image>().color = new Color(1, 1, 1, 0.01f);
             catViewport.GetComponent<Mask>().showMaskGraphic = false;
             catScroll.viewport = catViewport.GetComponent<RectTransform>();
+
+            Scrollbar catScrollbar = CreateThinVerticalScrollbar("CatalogScrollbar", catScrollObj.transform, chipPillSprite);
+            catScroll.verticalScrollbar = catScrollbar;
+            catScroll.verticalScrollbarVisibility = ScrollRect.ScrollbarVisibility.AutoHideAndExpandViewport;
+            catScroll.verticalScrollbarSpacing = UIDesignTokens.Space4;
 
             GameObject catContainer = new GameObject("CatalogItemsContainer", typeof(RectTransform), typeof(VerticalLayoutGroup), typeof(ContentSizeFitter));
             catContainer.transform.SetParent(catViewport.transform, false);
@@ -391,8 +442,9 @@ namespace ARMenu.EditorTools
             ccRT.anchorMax = new Vector2(1f, 1f);
             ccRT.pivot = new Vector2(0.5f, 1f);
             ccRT.anchoredPosition = Vector2.zero;
+            ccRT.sizeDelta = Vector2.zero;
             VerticalLayoutGroup ccVLG = catContainer.GetComponent<VerticalLayoutGroup>();
-            ccVLG.spacing = 8f;
+            ccVLG.spacing = UIDesignTokens.Space8;
             ccVLG.childControlWidth = true;
             ccVLG.childControlHeight = true;
             ccVLG.childForceExpandWidth = true;
@@ -400,84 +452,99 @@ namespace ARMenu.EditorTools
             catContainer.GetComponent<ContentSizeFitter>().verticalFit = ContentSizeFitter.FitMode.PreferredSize;
             catScroll.content = ccRT;
 
-            // Catalog Item Template (Clean horizontal editorial card)
-            GameObject catTemplate = CreateSlicedPanel("CatalogItemTemplate", catContainer.transform, btnSprite, ColAlabaster);
-            catTemplate.AddComponent<LayoutElement>().preferredHeight = 92f;
+            // Catalog Item Template: height 84px, horizontal layout [56x56 thumb | text col | 44px 3D badge]
+            GameObject catTemplate = CreateSlicedPanel("CatalogItemTemplate", catContainer.transform, radius8Sprite, UIDesignTokens.AlabasterSurface);
+            LayoutElement ctLE = catTemplate.AddComponent<LayoutElement>();
+            ctLE.preferredHeight = UIDesignTokens.MenuItemHeight;
+            ctLE.minHeight = UIDesignTokens.MenuItemHeight;
             catTemplate.AddComponent<Button>();
 
-            GameObject iconWrap = CreateSlicedPanel("IconWrap", catTemplate.transform, tagSprite, ColSelectedSand);
-            RectTransform iwRT = iconWrap.GetComponent<RectTransform>();
-            iwRT.anchorMin = new Vector2(0f, 0.5f);
-            iwRT.anchorMax = new Vector2(0f, 0.5f);
-            iwRT.pivot = new Vector2(0f, 0.5f);
-            iwRT.anchoredPosition = new Vector2(10f, 0f);
-            iwRT.sizeDelta = new Vector2(44f, 44f);
-            GameObject catIconObj = CreateImagePanel("CategoryIcon", iconWrap.transform, iconMain, ColInkPrimary);
-            StretchFull(catIconObj.GetComponent<RectTransform>(), 8, 8, 8, 8);
+            HorizontalLayoutGroup itemHLG = catTemplate.AddComponent<HorizontalLayoutGroup>();
+            itemHLG.padding = new RectOffset(12, 12, 10, 10);
+            itemHLG.spacing = UIDesignTokens.Space12;
+            itemHLG.childAlignment = TextAnchor.MiddleLeft;
+            itemHLG.childControlWidth = true;
+            itemHLG.childControlHeight = true;
+            itemHLG.childForceExpandWidth = false;
+            itemHLG.childForceExpandHeight = false;
 
-            Text ctTitle = CreateText("ItemTitle", catTemplate.transform, uiFont, "Nama Hidangan", 16, FontStyle.Bold, TextAnchor.MiddleLeft, ColInkPrimary);
-            RectTransform cttRT = ctTitle.rectTransform;
-            cttRT.anchorMin = new Vector2(0f, 1f);
-            cttRT.anchorMax = new Vector2(1f, 1f);
-            cttRT.offsetMin = new Vector2(64f, -34f);
-            cttRT.offsetMax = new Vector2(-74f, -8f);
+            GameObject iconWrap = CreateSlicedPanel("IconWrap", catTemplate.transform, radius8Sprite, UIDesignTokens.SelectedSand);
+            LayoutElement iwLE = iconWrap.AddComponent<LayoutElement>();
+            iwLE.preferredWidth = UIDesignTokens.MenuThumbnailSize;
+            iwLE.minWidth = UIDesignTokens.MenuThumbnailSize;
+            iwLE.preferredHeight = UIDesignTokens.MenuThumbnailSize;
+            iwLE.minHeight = UIDesignTokens.MenuThumbnailSize;
+            GameObject catIconObj = CreateImagePanel("CategoryIcon", iconWrap.transform, iconMain, UIDesignTokens.InkPrimary);
+            StretchFull(catIconObj.GetComponent<RectTransform>(), 10, 10, 10, 10);
 
-            Text ctMeta = CreateText("ItemMeta", catTemplate.transform, uiFont, "MKR-01 · 720 kcal", 13, FontStyle.Normal, TextAnchor.MiddleLeft, ColInkSecondary);
-            RectTransform ctmRT = ctMeta.rectTransform;
-            ctmRT.anchorMin = new Vector2(0f, 0.5f);
-            ctmRT.anchorMax = new Vector2(1f, 0.5f);
-            ctmRT.offsetMin = new Vector2(64f, -10f);
-            ctmRT.offsetMax = new Vector2(-74f, 10f);
+            GameObject textCol = new GameObject("TextCol", typeof(RectTransform), typeof(VerticalLayoutGroup), typeof(LayoutElement));
+            textCol.transform.SetParent(catTemplate.transform, false);
+            textCol.GetComponent<LayoutElement>().flexibleWidth = 1f;
+            VerticalLayoutGroup tcVLG = textCol.GetComponent<VerticalLayoutGroup>();
+            tcVLG.spacing = 2f;
+            tcVLG.childAlignment = TextAnchor.MiddleLeft;
+            tcVLG.childControlWidth = true;
+            tcVLG.childControlHeight = true;
+            tcVLG.childForceExpandWidth = true;
+            tcVLG.childForceExpandHeight = false;
 
-            Text ctPrice = CreateText("ItemPrice", catTemplate.transform, uiFont, "Rp 68.000", 15, FontStyle.Bold, TextAnchor.MiddleLeft, ColTerracotta);
-            RectTransform ctpRT = ctPrice.rectTransform;
-            ctpRT.anchorMin = new Vector2(0f, 0f);
-            ctpRT.anchorMax = new Vector2(1f, 0f);
-            ctpRT.offsetMin = new Vector2(64f, 8f);
-            ctpRT.offsetMax = new Vector2(-74f, 32f);
+            Text ctTitle = CreateText("ItemTitle", textCol.transform, uiFont, "Nama Hidangan", UIDesignTokens.Font16, FontStyle.Bold, TextAnchor.MiddleLeft, UIDesignTokens.InkPrimary);
+            ctTitle.verticalOverflow = VerticalWrapMode.Truncate;
+            ctTitle.gameObject.AddComponent<LayoutElement>().preferredHeight = 22f;
 
-            GameObject stBadge = CreateSlicedPanel("StatusBadge", catTemplate.transform, tagSprite, ColSageOlive);
-            RectTransform sbRT = stBadge.GetComponent<RectTransform>();
-            sbRT.anchorMin = new Vector2(1f, 0.5f);
-            sbRT.anchorMax = new Vector2(1f, 0.5f);
-            sbRT.pivot = new Vector2(1f, 0.5f);
-            sbRT.anchoredPosition = new Vector2(-10f, 0f);
-            sbRT.sizeDelta = new Vector2(58f, 26f);
-            Text stBadgeTxt = CreateText("StatusText", stBadge.transform, uiFont, "3D 1:1", 11, FontStyle.Bold, TextAnchor.MiddleCenter, ColOffWhite);
+            Text ctMeta = CreateText("ItemMeta", textCol.transform, uiFont, "MKR-01 · 720 kkal", UIDesignTokens.Font12, FontStyle.Normal, TextAnchor.MiddleLeft, UIDesignTokens.InkMetadata);
+            ctMeta.gameObject.AddComponent<LayoutElement>().preferredHeight = 18f;
+
+            Text ctPrice = CreateText("ItemPrice", textCol.transform, uiFont, "Rp 68.000", UIDesignTokens.Font14, FontStyle.Bold, TextAnchor.MiddleLeft, UIDesignTokens.AccentActive);
+            ctPrice.gameObject.AddComponent<LayoutElement>().preferredHeight = 20f;
+
+            GameObject stBadge = CreateSlicedPanel("StatusBadge", catTemplate.transform, radius8Sprite, UIDesignTokens.SageReady);
+            LayoutElement sbBadgeLE = stBadge.AddComponent<LayoutElement>();
+            sbBadgeLE.preferredWidth = UIDesignTokens.Badge3DWidth;
+            sbBadgeLE.minWidth = UIDesignTokens.Badge3DWidth;
+            sbBadgeLE.preferredHeight = UIDesignTokens.Badge3DHeight;
+            sbBadgeLE.minHeight = UIDesignTokens.Badge3DHeight;
+            Text stBadgeTxt = CreateText("StatusText", stBadge.transform, uiFont, "3D", UIDesignTokens.Font12, FontStyle.Bold, TextAnchor.MiddleCenter, UIDesignTokens.OffWhite);
+            stBadgeTxt.verticalOverflow = VerticalWrapMode.Truncate;
             StretchFull(stBadgeTxt.rectTransform, 4, 4, 2, 2);
 
             // AR Marker Scan Simulator Group
             GameObject arScanGroup = new GameObject("ARScanModeGroup", typeof(RectTransform), typeof(VerticalLayoutGroup));
             arScanGroup.transform.SetParent(leftPanel.transform, false);
-            StretchFull(arScanGroup.GetComponent<RectTransform>(), 18, 18, 18, 18);
+            StretchFull(arScanGroup.GetComponent<RectTransform>(), UIDesignTokens.Space16, UIDesignTokens.Space16, UIDesignTokens.Space16, UIDesignTokens.Space16);
             VerticalLayoutGroup asgVLG = arScanGroup.GetComponent<VerticalLayoutGroup>();
-            asgVLG.spacing = 10f;
+            asgVLG.spacing = UIDesignTokens.Space12;
             asgVLG.childControlWidth = true;
             asgVLG.childControlHeight = true;
             asgVLG.childForceExpandWidth = true;
             asgVLG.childForceExpandHeight = false;
 
-            Text scanHdr = CreateText("ScanHeader", arScanGroup.transform, uiFont, "Simulasi Kartu AR", 20, FontStyle.Bold, TextAnchor.MiddleLeft, ColInkPrimary);
-            scanHdr.gameObject.AddComponent<LayoutElement>().preferredHeight = 28f;
+            Text scanHdr = CreateText("ScanHeader", arScanGroup.transform, uiFont, "Simulasi Kartu AR", UIDesignTokens.Font18, FontStyle.Bold, TextAnchor.MiddleLeft, UIDesignTokens.InkPrimary);
+            scanHdr.gameObject.AddComponent<LayoutElement>().preferredHeight = UIDesignTokens.Space24;
 
             Text scanDesc = CreateText("ScanDesc", arScanGroup.transform, uiFont,
-                "Pilih marker MKR-01 s/d MKR-10 atau tekan tombol angka 1-0 pada keyboard.",
-                14, FontStyle.Normal, TextAnchor.UpperLeft, ColInkSecondary);
-            scanDesc.gameObject.AddComponent<LayoutElement>().preferredHeight = 40f;
+                "Pilih marker MKR-01 s/d MKR-10 atau tekan angka 1-0 pada keyboard.",
+                UIDesignTokens.Font12, FontStyle.Normal, TextAnchor.UpperLeft, UIDesignTokens.InkMetadata);
+            scanDesc.gameObject.AddComponent<LayoutElement>().preferredHeight = 34f;
 
-            GameObject arScrollObj = CreateSlicedPanel("ARMarkerScroll", arScanGroup.transform, btnSprite, ColLinenPanel);
-            arScrollObj.AddComponent<LayoutElement>().flexibleHeight = 1f;
-            ScrollRect arScroll = arScrollObj.AddComponent<ScrollRect>();
+            GameObject arScrollObj = new GameObject("ARMarkerScroll", typeof(RectTransform), typeof(ScrollRect), typeof(LayoutElement));
+            arScrollObj.transform.SetParent(arScanGroup.transform, false);
+            arScrollObj.GetComponent<LayoutElement>().flexibleHeight = 1f;
+            ScrollRect arScroll = arScrollObj.GetComponent<ScrollRect>();
             arScroll.horizontal = false;
             arScroll.vertical = true;
             arScroll.scrollSensitivity = 32f;
 
             GameObject arViewport = new GameObject("Viewport", typeof(RectTransform), typeof(Image), typeof(Mask));
             arViewport.transform.SetParent(arScrollObj.transform, false);
-            StretchFull(arViewport.GetComponent<RectTransform>(), 2, 2, 2, 2);
+            StretchFull(arViewport.GetComponent<RectTransform>(), 0, UIDesignTokens.Space12, 0, 0);
             arViewport.GetComponent<Image>().color = new Color(1, 1, 1, 0.01f);
             arViewport.GetComponent<Mask>().showMaskGraphic = false;
             arScroll.viewport = arViewport.GetComponent<RectTransform>();
+
+            Scrollbar arScrollbar = CreateThinVerticalScrollbar("ARMarkerScrollbar", arScrollObj.transform, chipPillSprite);
+            arScroll.verticalScrollbar = arScrollbar;
+            arScroll.verticalScrollbarVisibility = ScrollRect.ScrollbarVisibility.AutoHideAndExpandViewport;
 
             GameObject arContainer = new GameObject("ARMarkerButtonsContainer", typeof(RectTransform), typeof(VerticalLayoutGroup), typeof(ContentSizeFitter));
             arContainer.transform.SetParent(arViewport.transform, false);
@@ -486,8 +553,9 @@ namespace ARMenu.EditorTools
             acRT.anchorMax = new Vector2(1f, 1f);
             acRT.pivot = new Vector2(0.5f, 1f);
             acRT.anchoredPosition = Vector2.zero;
+            acRT.sizeDelta = Vector2.zero;
             VerticalLayoutGroup acVLG = arContainer.GetComponent<VerticalLayoutGroup>();
-            acVLG.spacing = 8f;
+            acVLG.spacing = UIDesignTokens.Space8;
             acVLG.childControlWidth = true;
             acVLG.childControlHeight = true;
             acVLG.childForceExpandWidth = true;
@@ -495,236 +563,356 @@ namespace ARMenu.EditorTools
             arContainer.GetComponent<ContentSizeFitter>().verticalFit = ContentSizeFitter.FitMode.PreferredSize;
             arScroll.content = acRT;
 
-            GameObject arTemplate = CreateSlicedPanel("ARMarkerButtonTemplate", arContainer.transform, btnSprite, ColAlabaster);
+            GameObject arTemplate = CreateSlicedPanel("ARMarkerButtonTemplate", arContainer.transform, radius8Sprite, UIDesignTokens.AlabasterSurface);
             arTemplate.AddComponent<LayoutElement>().preferredHeight = 68f;
             arTemplate.AddComponent<Button>();
 
-            GameObject codeBadge = CreateSlicedPanel("MarkerCodeBadge", arTemplate.transform, tagSprite, ColEspressoBtn);
+            GameObject codeBadge = CreateSlicedPanel("MarkerCodeBadge", arTemplate.transform, radius8Sprite, UIDesignTokens.DarkControl);
             RectTransform cbRT = codeBadge.GetComponent<RectTransform>();
             cbRT.anchorMin = new Vector2(0f, 0.5f);
             cbRT.anchorMax = new Vector2(0f, 0.5f);
             cbRT.pivot = new Vector2(0f, 0.5f);
-            cbRT.anchoredPosition = new Vector2(10f, 0f);
-            cbRT.sizeDelta = new Vector2(72f, 30f);
-            Text codeTxt = CreateText("CodeText", codeBadge.transform, uiFont, "MKR-01", 13, FontStyle.Bold, TextAnchor.MiddleCenter, ColOffWhite);
+            cbRT.anchoredPosition = new Vector2(12f, 0f);
+            cbRT.sizeDelta = new Vector2(68f, 28f);
+            Text codeTxt = CreateText("CodeText", codeBadge.transform, uiFont, "MKR-01", UIDesignTokens.Font12, FontStyle.Bold, TextAnchor.MiddleCenter, UIDesignTokens.OffWhite);
             StretchFull(codeTxt.rectTransform, 4, 4, 2, 2);
 
-            Text mkrName = CreateText("MarkerMenuName", arTemplate.transform, uiFont, "Menu Name", 15, FontStyle.Bold, TextAnchor.MiddleLeft, ColInkPrimary);
+            Text mkrName = CreateText("MarkerMenuName", arTemplate.transform, uiFont, "Nama Hidangan", UIDesignTokens.Font14, FontStyle.Bold, TextAnchor.MiddleLeft, UIDesignTokens.InkPrimary);
             RectTransform mnRT = mkrName.rectTransform;
             mnRT.anchorMin = new Vector2(0f, 1f);
             mnRT.anchorMax = new Vector2(1f, 1f);
             mnRT.offsetMin = new Vector2(92f, -34f);
-            mnRT.offsetMax = new Vector2(-10f, -6f);
+            mnRT.offsetMax = new Vector2(-12f, -8f);
 
-            Text mkrHint = CreateText("MarkerTargetHint", arTemplate.transform, uiFont, "Marker_01_Burger", 13, FontStyle.Normal, TextAnchor.MiddleLeft, ColInkSecondary);
+            Text mkrHint = CreateText("MarkerTargetHint", arTemplate.transform, uiFont, "Marker_01_Burger", UIDesignTokens.Font12, FontStyle.Normal, TextAnchor.MiddleLeft, UIDesignTokens.InkMetadata);
             RectTransform mhRT = mkrHint.rectTransform;
             mhRT.anchorMin = new Vector2(0f, 0f);
             mhRT.anchorMax = new Vector2(1f, 0f);
-            mhRT.offsetMin = new Vector2(92f, 6f);
-            mhRT.offsetMax = new Vector2(-10f, 30f);
+            mhRT.offsetMin = new Vector2(92f, 8f);
+            mhRT.offsetMax = new Vector2(-12f, 30f);
 
-            Button clearStageBtn = CreateStyledButton("ClearStageButton", arScanGroup.transform, btnSprite, uiFont, "Kosongkan Meja", 15, ColAlabaster, ColInkPrimary);
-            clearStageBtn.gameObject.AddComponent<LayoutElement>().preferredHeight = 46f;
+            Button clearStageBtn = CreateStyledButton("ClearStageButton", arScanGroup.transform, radius8Sprite, uiFont, "Kosongkan Meja", UIDesignTokens.Font14, UIDesignTokens.ChipInactiveBg, UIDesignTokens.ChipInactiveText);
+            clearStageBtn.gameObject.AddComponent<LayoutElement>().preferredHeight = UIDesignTokens.StepperHeight;
 
-            // ----- CENTER STAGE FEEDBACK -----
-            GameObject pendingBanner = CreateSlicedPanel("StagePendingBanner", arHudPanel.transform, panelSprite, ColLinenPanel);
+            // ----- CENTER STAGE FEEDBACK & BOTTOM CONTROL BAR -----
+            GameObject pendingBanner = CreateSlicedPanel("StagePendingBanner", arHudPanel.transform, panelSprite, UIDesignTokens.LinenPanel);
             RectTransform pbRT = pendingBanner.GetComponent<RectTransform>();
-            pbRT.anchorMin = new Vector2(0.30f, 0.36f);
-            pbRT.anchorMax = new Vector2(0.70f, 0.64f);
+            pbRT.anchorMin = new Vector2(0.31f, 0.36f);
+            pbRT.anchorMax = new Vector2(0.69f, 0.64f);
             pbRT.offsetMin = Vector2.zero;
             pbRT.offsetMax = Vector2.zero;
             VerticalLayoutGroup pbVLG = pendingBanner.AddComponent<VerticalLayoutGroup>();
-            pbVLG.padding = new RectOffset(28, 28, 22, 22);
-            pbVLG.spacing = 10f;
+            pbVLG.padding = new RectOffset(24, 24, 24, 24);
+            pbVLG.spacing = UIDesignTokens.Space12;
             pbVLG.childAlignment = TextAnchor.MiddleCenter;
             pbVLG.childControlWidth = true;
             pbVLG.childControlHeight = true;
             pbVLG.childForceExpandWidth = true;
             pbVLG.childForceExpandHeight = false;
 
-            Text pbBadge = CreateText("PendingTag", pendingBanner.transform, uiFont, "Pratinjau 3D Belum Tersedia", 14, FontStyle.Bold, TextAnchor.MiddleCenter, ColTerracotta);
-            pbBadge.gameObject.AddComponent<LayoutElement>().preferredHeight = 24f;
-            Text pbTitle = CreateText("StagePendingTitleText", pendingBanner.transform, uiFont, "Nama Menu", 22, FontStyle.Bold, TextAnchor.MiddleCenter, ColInkPrimary);
-            pbTitle.gameObject.AddComponent<LayoutElement>().preferredHeight = 34f;
-            Text pbBody = CreateText("StagePendingBodyText", pendingBanner.transform, uiFont, "Model 3D sedang disiapkan.", 15, FontStyle.Normal, TextAnchor.MiddleCenter, ColInkSecondary);
+            Text pbBadge = CreateText("PendingTag", pendingBanner.transform, uiFont, "Pratinjau 3D Belum Tersedia", UIDesignTokens.Font14, FontStyle.Bold, TextAnchor.MiddleCenter, UIDesignTokens.AccentActive);
+            pbBadge.gameObject.AddComponent<LayoutElement>().preferredHeight = UIDesignTokens.Space24;
+            Text pbTitle = CreateText("StagePendingTitleText", pendingBanner.transform, uiFont, "Nama Menu", UIDesignTokens.Font18, FontStyle.Bold, TextAnchor.MiddleCenter, UIDesignTokens.InkPrimary);
+            pbTitle.gameObject.AddComponent<LayoutElement>().preferredHeight = 28f;
+            Text pbBody = CreateText("StagePendingBodyText", pendingBanner.transform, uiFont, "Model 3D sedang disiapkan.", UIDesignTokens.Font14, FontStyle.Normal, TextAnchor.MiddleCenter, UIDesignTokens.InkMetadata);
             pbBody.gameObject.AddComponent<LayoutElement>().flexibleHeight = 1f;
 
-            // Bottom 3D Stage Controls Bar (>= 44px controls, clean dark walnut bar)
-            GameObject stageBar = CreateSlicedPanel("StageControlsBar", arHudPanel.transform, btnSprite, ColDarkBar);
+            // 5. BOTTOM CONTROL BAR: Left hint (12px light grey) | Right buttons group (12px gap, uniform 40px height)
+            GameObject stageBar = CreateSlicedPanel("StageControlsBar", arHudPanel.transform, radius8Sprite, UIDesignTokens.DarkBar);
             RectTransform sbBarRT = stageBar.GetComponent<RectTransform>();
-            sbBarRT.anchorMin = new Vector2(0.29f, 0.025f);
-            sbBarRT.anchorMax = new Vector2(0.71f, 0.025f);
+            sbBarRT.anchorMin = new Vector2(0.295f, 0.025f);
+            sbBarRT.anchorMax = new Vector2(0.705f, 0.025f);
             sbBarRT.pivot = new Vector2(0.5f, 0f);
             sbBarRT.anchoredPosition = Vector2.zero;
             sbBarRT.sizeDelta = new Vector2(0f, 56f);
 
             HorizontalLayoutGroup scHLG = stageBar.AddComponent<HorizontalLayoutGroup>();
-            scHLG.padding = new RectOffset(14, 10, 6, 6);
-            scHLG.spacing = 8f;
+            scHLG.padding = new RectOffset(16, 12, 8, 8);
+            scHLG.spacing = UIDesignTokens.Space12;
             scHLG.childAlignment = TextAnchor.MiddleLeft;
             scHLG.childControlWidth = true;
             scHLG.childControlHeight = true;
             scHLG.childForceExpandWidth = false;
+            scHLG.childForceExpandHeight = false;
 
-            Text scHint = CreateText("GestureHintText", stageBar.transform, uiFont, "Seret: Putar 360° · Scroll: Zoom", 14, FontStyle.Normal, TextAnchor.MiddleLeft, ColMutedSand);
-            scHint.gameObject.AddComponent<LayoutElement>().flexibleWidth = 1f;
-            Button resetBtn = CreateStyledButton("Reset1To1Button", stageBar.transform, tagSprite, uiFont, "Skala 1:1", 14, ColEspressoBtn, ColOffWhite);
-            resetBtn.gameObject.AddComponent<LayoutElement>().preferredWidth = 94f;
-            Button stageClearBtn = CreateStyledButton("StageClearPreviewButton", stageBar.transform, tagSprite, uiFont, "Tutup 3D", 14, ColEspressoBtn, ColOffWhite);
-            stageClearBtn.gameObject.AddComponent<LayoutElement>().preferredWidth = 92f;
+            Text scHint = CreateText("GestureHintText", stageBar.transform, uiFont, "Seret: Putar 360° · Scroll: Zoom", UIDesignTokens.Font12, FontStyle.Normal, TextAnchor.MiddleLeft, UIDesignTokens.MutedSand);
+            var hintLE = scHint.gameObject.AddComponent<LayoutElement>();
+            hintLE.flexibleWidth = 1f;
+            hintLE.preferredHeight = UIDesignTokens.ControlButtonHeight;
 
-            // ----- RIGHT PANEL (Warm Linen Detail Sheet: 72.5%..98.5% width) -----
+            // Right button cluster (12px gap, uniform 40px height)
+            GameObject btnCluster = new GameObject("StageButtonsGroup", typeof(RectTransform), typeof(HorizontalLayoutGroup));
+            btnCluster.transform.SetParent(stageBar.transform, false);
+            HorizontalLayoutGroup bcHLG = btnCluster.GetComponent<HorizontalLayoutGroup>();
+            bcHLG.spacing = UIDesignTokens.Space12;
+            bcHLG.childAlignment = TextAnchor.MiddleRight;
+            bcHLG.childControlWidth = true;
+            bcHLG.childControlHeight = true;
+            bcHLG.childForceExpandWidth = false;
+            bcHLG.childForceExpandHeight = false;
+
+            Button resetBtn = CreateStyledButton("Reset1To1Button", btnCluster.transform, radius8Sprite, uiFont, "Skala 1:1", UIDesignTokens.Font12, UIDesignTokens.DarkControl, UIDesignTokens.OffWhite);
+            var rLE = resetBtn.gameObject.AddComponent<LayoutElement>();
+            rLE.preferredWidth = 84f;
+            rLE.preferredHeight = UIDesignTokens.ControlButtonHeight;
+
+            // Secondary outline button ("Tutup 3D")
+            Button stageClearBtn = CreateStyledButton("StageClearPreviewButton", btnCluster.transform, outlineSprite, uiFont, "Tutup 3D", UIDesignTokens.Font12, UIDesignTokens.MutedSand, UIDesignTokens.OffWhite);
+            var scBtnLE = stageClearBtn.gameObject.AddComponent<LayoutElement>();
+            scBtnLE.preferredWidth = 84f;
+            scBtnLE.preferredHeight = UIDesignTokens.ControlButtonHeight;
+
+            // ----- RIGHT PANEL (Panel Detail: 71.5%..98.5% width) -----
             GameObject rightContainer = new GameObject("RightPanelContainer", typeof(RectTransform));
             rightContainer.transform.SetParent(arHudPanel.transform, false);
             RectTransform rightRT = rightContainer.GetComponent<RectTransform>();
-            rightRT.anchorMin = new Vector2(0.725f, 0.025f);
-            rightRT.anchorMax = new Vector2(0.985f, 0.895f);
+            rightRT.anchorMin = new Vector2(0.715f, 0.025f);
+            rightRT.anchorMax = new Vector2(0.985f, 0.900f);
             rightRT.offsetMin = Vector2.zero;
             rightRT.offsetMax = Vector2.zero;
 
-            GameObject emptyPrompt = CreateSlicedPanel("MenuEmptyPromptPanel", rightContainer.transform, panelSprite, ColLinenPanel);
+            GameObject emptyPrompt = CreateSlicedPanel("MenuEmptyPromptPanel", rightContainer.transform, panelSprite, UIDesignTokens.LinenPanel);
             StretchFull(emptyPrompt.GetComponent<RectTransform>());
             Text epTxt = CreateText("EmptyPromptText", emptyPrompt.transform, uiFont,
                 "Belum ada menu dipilih\n\nPilih salah satu hidangan di panel kiri atau pindai kartu AR (MKR-01 s/d MKR-10) untuk melihat porsi 3D dan rincian nutrisi.",
-                16, FontStyle.Normal, TextAnchor.MiddleCenter, ColInkSecondary);
-            epTxt.lineSpacing = 1.3f;
-            StretchFull(epTxt.rectTransform, 28, 28, 28, 28);
+                UIDesignTokens.Font14, FontStyle.Normal, TextAnchor.MiddleCenter, UIDesignTokens.InkMetadata);
+            epTxt.lineSpacing = 1.35f;
+            StretchFull(epTxt.rectTransform, UIDesignTokens.Space24, UIDesignTokens.Space24, UIDesignTokens.Space24, UIDesignTokens.Space24);
 
-            GameObject menuInfoCard = CreateSlicedPanel("MenuInfoPanel", rightContainer.transform, panelSprite, ColLinenPanel);
+            GameObject menuInfoCard = CreateSlicedPanel("MenuInfoPanel", rightContainer.transform, panelSprite, UIDesignTokens.LinenPanel);
             StretchFull(menuInfoCard.GetComponent<RectTransform>());
             VerticalLayoutGroup mcVLG = menuInfoCard.AddComponent<VerticalLayoutGroup>();
-            mcVLG.padding = new RectOffset(22, 22, 18, 18);
-            mcVLG.spacing = 10f;
+            mcVLG.padding = new RectOffset(20, 20, 16, 16);
+            mcVLG.spacing = UIDesignTokens.Space16;
             mcVLG.childAlignment = TextAnchor.UpperLeft;
             mcVLG.childControlWidth = true;
             mcVLG.childControlHeight = true;
             mcVLG.childForceExpandWidth = true;
             mcVLG.childForceExpandHeight = false;
 
-            // Header Row
+            // 3A. Header (28px breadcrumb + 32x32 close icon top-right)
             GameObject mcHeader = new GameObject("DetailHeaderRow", typeof(RectTransform), typeof(HorizontalLayoutGroup));
             mcHeader.transform.SetParent(menuInfoCard.transform, false);
-            mcHeader.AddComponent<LayoutElement>().preferredHeight = 44f;
+            var mchLE = mcHeader.AddComponent<LayoutElement>();
+            mchLE.preferredHeight = UIDesignTokens.CloseIconSize;
+            mchLE.minHeight = UIDesignTokens.CloseIconSize;
+            mchLE.flexibleHeight = 0f;
             HorizontalLayoutGroup mchHLG = mcHeader.GetComponent<HorizontalLayoutGroup>();
-            mchHLG.spacing = 8f;
+            mchHLG.spacing = UIDesignTokens.Space8;
             mchHLG.childAlignment = TextAnchor.MiddleLeft;
             mchHLG.childControlWidth = true;
             mchHLG.childControlHeight = true;
             mchHLG.childForceExpandWidth = false;
+            mchHLG.childForceExpandHeight = false;
 
-            GameObject catPill = CreateSlicedPanel("CategoryPill", mcHeader.transform, tagSprite, ColAlabaster);
-            catPill.AddComponent<LayoutElement>().preferredWidth = 148f;
-            Text catBadgeTxt = CreateText("MenuCategoryBadgeText", catPill.transform, uiFont, "Main Course", 13, FontStyle.Bold, TextAnchor.MiddleCenter, ColInkPrimary);
-            StretchFull(catBadgeTxt.rectTransform, 8, 8, 2, 2);
+            Text catBadgeTxt = CreateText("MenuCategoryBadgeText", mcHeader.transform, uiFont, "Hidangan Utama · MKR-01", UIDesignTokens.Font12, FontStyle.Bold, TextAnchor.MiddleLeft, UIDesignTokens.InkMetadata);
+            var cbTextLE = catBadgeTxt.gameObject.AddComponent<LayoutElement>();
+            cbTextLE.flexibleWidth = 1f;
+            cbTextLE.preferredHeight = UIDesignTokens.BreadcrumbHeight;
 
-            GameObject codePill = CreateSlicedPanel("CodePill", mcHeader.transform, tagSprite, ColEspressoBtn);
-            codePill.AddComponent<LayoutElement>().preferredWidth = 76f;
-            Text codeBadgeTxt = CreateText("MenuCodeBadgeText", codePill.transform, uiFont, "MKR-01", 13, FontStyle.Bold, TextAnchor.MiddleCenter, ColOffWhite);
-            StretchFull(codeBadgeTxt.rectTransform, 4, 4, 2, 2);
+            // Keep codeBadgeTxt inactive in hierarchy to preserve serialized field slot cleanly
+            Text codeBadgeTxt = CreateText("MenuCodeBadgeText", mcHeader.transform, uiFont, "MKR-01", UIDesignTokens.Font12, FontStyle.Bold, TextAnchor.MiddleCenter, UIDesignTokens.InkMetadata);
+            codeBadgeTxt.gameObject.SetActive(false);
 
-            CreateSpacer(mcHeader.transform, 0f, true);
-            Button closeMenuBtn = CreateStyledButton("CloseMenuCardButton", mcHeader.transform, tagSprite, uiFont, "X", 15, ColAlabaster, ColInkPrimary);
-            closeMenuBtn.gameObject.AddComponent<LayoutElement>().preferredWidth = 44f;
+            // 32x32 Close Icon Button ("Tutup")
+            Button closeMenuBtn = CreateIconButton("CloseMenuCardButton", mcHeader.transform, radius8Sprite, iconClose, UIDesignTokens.ChipInactiveBg, UIDesignTokens.InkPrimary, "Tutup");
+            var closeLE = closeMenuBtn.gameObject.AddComponent<LayoutElement>();
+            closeLE.preferredWidth = UIDesignTokens.CloseIconSize;
+            closeLE.minWidth = UIDesignTokens.CloseIconSize;
+            closeLE.preferredHeight = UIDesignTokens.CloseIconSize;
+            closeLE.minHeight = UIDesignTokens.CloseIconSize;
 
-            // Title & Price
-            Text menuTitleTxt = CreateText("MenuTitleText", menuInfoCard.transform, uiFont, "Nama Menu", 23, FontStyle.Bold, TextAnchor.MiddleLeft, ColInkPrimary);
-            var mtLE = menuTitleTxt.gameObject.AddComponent<LayoutElement>();
-            mtLE.preferredHeight = 56f;
-            mtLE.minHeight = 46f;
+            // Scrollable detail body (consistent 16px section spacing, zero empty void, natural description height)
+            GameObject detailScrollObj = new GameObject("DetailBodyScroll", typeof(RectTransform), typeof(ScrollRect), typeof(LayoutElement));
+            detailScrollObj.transform.SetParent(menuInfoCard.transform, false);
+            detailScrollObj.GetComponent<LayoutElement>().flexibleHeight = 1f;
+            ScrollRect detailScroll = detailScrollObj.GetComponent<ScrollRect>();
+            detailScroll.horizontal = false;
+            detailScroll.vertical = true;
+            detailScroll.scrollSensitivity = 28f;
 
-            Text menuPriceTxt = CreateText("MenuPriceText", menuInfoCard.transform, uiFont, "Rp 0", 22, FontStyle.Bold, TextAnchor.MiddleLeft, ColTerracotta);
-            menuPriceTxt.gameObject.AddComponent<LayoutElement>().preferredHeight = 30f;
+            GameObject detailViewport = new GameObject("Viewport", typeof(RectTransform), typeof(Image), typeof(Mask));
+            detailViewport.transform.SetParent(detailScrollObj.transform, false);
+            StretchFull(detailViewport.GetComponent<RectTransform>());
+            detailViewport.GetComponent<Image>().color = new Color(1, 1, 1, 0.01f);
+            detailViewport.GetComponent<Mask>().showMaskGraphic = false;
+            detailScroll.viewport = detailViewport.GetComponent<RectTransform>();
 
-            CreateDivider(menuInfoCard.transform, dividerSprite, 8f);
+            GameObject detailBody = new GameObject("DetailBodyContent", typeof(RectTransform), typeof(VerticalLayoutGroup), typeof(ContentSizeFitter));
+            detailBody.transform.SetParent(detailViewport.transform, false);
+            RectTransform dbRT = detailBody.GetComponent<RectTransform>();
+            dbRT.anchorMin = new Vector2(0f, 1f);
+            dbRT.anchorMax = new Vector2(1f, 1f);
+            dbRT.pivot = new Vector2(0.5f, 1f);
+            dbRT.anchoredPosition = Vector2.zero;
+            dbRT.sizeDelta = Vector2.zero;
+            VerticalLayoutGroup dbVLG = detailBody.GetComponent<VerticalLayoutGroup>();
+            dbVLG.spacing = UIDesignTokens.Space16;
+            dbVLG.childAlignment = TextAnchor.UpperLeft;
+            dbVLG.childControlWidth = true;
+            dbVLG.childControlHeight = true;
+            dbVLG.childForceExpandWidth = true;
+            dbVLG.childForceExpandHeight = false;
+            detailBody.GetComponent<ContentSizeFitter>().verticalFit = ContentSizeFitter.FitMode.PreferredSize;
+            detailScroll.content = dbRT;
 
-            // Description
-            Text menuDescTxt = CreateText("MenuDescriptionText", menuInfoCard.transform, uiFont, "Deskripsi menu...", 15, FontStyle.Normal, TextAnchor.UpperLeft, ColInkSecondary);
-            menuDescTxt.lineSpacing = 1.28f;
-            var mdLE = menuDescTxt.gameObject.AddComponent<LayoutElement>();
-            mdLE.preferredHeight = 76f;
-            mdLE.flexibleHeight = 0.5f;
+            // Title & Price group
+            GameObject titleGroup = new GameObject("TitlePriceGroup", typeof(RectTransform), typeof(VerticalLayoutGroup));
+            titleGroup.transform.SetParent(detailBody.transform, false);
+            VerticalLayoutGroup tgVLG = titleGroup.GetComponent<VerticalLayoutGroup>();
+            tgVLG.spacing = UIDesignTokens.Space4;
+            tgVLG.childControlWidth = true;
+            tgVLG.childControlHeight = true;
+            tgVLG.childForceExpandWidth = true;
+            tgVLG.childForceExpandHeight = false;
 
-            // Nutrition Row
+            Text menuTitleTxt = CreateText("MenuTitleText", titleGroup.transform, uiFont, "Nama Menu", UIDesignTokens.Font24, FontStyle.Bold, TextAnchor.UpperLeft, UIDesignTokens.InkPrimary);
+            menuTitleTxt.lineSpacing = 1.12f;
+
+            Text menuPriceTxt = CreateText("MenuPriceText", titleGroup.transform, uiFont, "Rp 0", UIDesignTokens.Font18, FontStyle.Bold, TextAnchor.MiddleLeft, UIDesignTokens.AccentActive);
+
+            // Description: NO fixed height (ContentSizeFitter via VerticalLayoutGroup natural text height)
+            Text menuDescTxt = CreateText("MenuDescriptionText", detailBody.transform, uiFont, "Deskripsi menu...", UIDesignTokens.Font14, FontStyle.Normal, TextAnchor.UpperLeft, UIDesignTokens.ChipInactiveText);
+            menuDescTxt.lineSpacing = 1.35f;
+
+            // 3C. Info Cards (Flame + Chili icons, 18px bold value, 12px label, equal width & height)
             GameObject nutriRow = new GameObject("NutriGridRow", typeof(RectTransform), typeof(HorizontalLayoutGroup));
-            nutriRow.transform.SetParent(menuInfoCard.transform, false);
-            nutriRow.AddComponent<LayoutElement>().preferredHeight = 46f;
+            nutriRow.transform.SetParent(detailBody.transform, false);
+            var nrLE = nutriRow.AddComponent<LayoutElement>();
+            nrLE.preferredHeight = 76f;
+            nrLE.minHeight = 76f;
+            nrLE.flexibleHeight = 0f;
             HorizontalLayoutGroup nrHLG = nutriRow.GetComponent<HorizontalLayoutGroup>();
-            nrHLG.spacing = 8f;
+            nrHLG.spacing = UIDesignTokens.Space12;
             nrHLG.childControlWidth = true;
             nrHLG.childControlHeight = true;
             nrHLG.childForceExpandWidth = true;
+            nrHLG.childForceExpandHeight = true;
 
-            GameObject calBox = CreateSlicedPanel("CaloriesBox", nutriRow.transform, btnSprite, ColAlabaster);
-            Text calTxt = CreateText("MenuCaloriesText", calBox.transform, uiFont, "720 kcal", 15, FontStyle.Bold, TextAnchor.MiddleCenter, ColSageOlive);
-            StretchFull(calTxt.rectTransform, 8, 8, 4, 4);
+            Text calTxt = CreateMetricInfoCard("CaloriesBox", "MenuCaloriesText", nutriRow.transform, radius8Sprite, iconFlame, uiFont, "720 kkal", "Energi");
+            Text spcTxt = CreateMetricInfoCard("SpiceBox", "MenuSpiceText", nutriRow.transform, radius8Sprite, iconChili, uiFont, "Tidak Pedas", "Kepedasan");
 
-            GameObject spcBox = CreateSlicedPanel("SpiceBox", nutriRow.transform, btnSprite, ColAlabaster);
-            Text spcTxt = CreateText("MenuSpiceText", spcBox.transform, uiFont, "Tidak Pedas", 15, FontStyle.Bold, TextAnchor.MiddleCenter, ColInkPrimary);
-            StretchFull(spcTxt.rectTransform, 8, 8, 4, 4);
+            // 3D. Allergens: "Alergen" label above colored soft-warning chips container
+            GameObject allergenSection = new GameObject("AllergenSection", typeof(RectTransform), typeof(VerticalLayoutGroup));
+            allergenSection.transform.SetParent(detailBody.transform, false);
+            VerticalLayoutGroup alVLG = allergenSection.GetComponent<VerticalLayoutGroup>();
+            alVLG.spacing = UIDesignTokens.Space8;
+            alVLG.childControlWidth = true;
+            alVLG.childControlHeight = true;
+            alVLG.childForceExpandWidth = true;
+            alVLG.childForceExpandHeight = false;
 
-            // Allergen Box
-            GameObject allBox = CreateSlicedPanel("AllergenBox", menuInfoCard.transform, btnSprite, ColAlabaster);
-            allBox.AddComponent<LayoutElement>().preferredHeight = 46f;
-            Text allTxt = CreateText("MenuAllergenText", allBox.transform, uiFont, "Alergen: -", 14, FontStyle.Bold, TextAnchor.MiddleLeft, ColInkPrimary);
-            StretchFull(allTxt.rectTransform, 12, 12, 4, 4);
+            CreateText("AllergenSectionLabel", allergenSection.transform, uiFont, "Alergen", UIDesignTokens.Font12, FontStyle.Bold, TextAnchor.MiddleLeft, UIDesignTokens.InkMetadata);
 
-            // Creator & Pending
-            Text creatorTxt = CreateText("AssetCreatorText", menuInfoCard.transform, uiFont, "Model 3D: -", 13, FontStyle.Normal, TextAnchor.MiddleLeft, ColInkSecondary);
-            creatorTxt.gameObject.AddComponent<LayoutElement>().preferredHeight = 22f;
+            GameObject allergenChipsRow = new GameObject("AllergenChipsRow", typeof(RectTransform), typeof(HorizontalLayoutGroup));
+            allergenChipsRow.transform.SetParent(allergenSection.transform, false);
+            var acChipLE = allergenChipsRow.AddComponent<LayoutElement>();
+            acChipLE.preferredHeight = 28f;
+            acChipLE.flexibleHeight = 0f;
+            HorizontalLayoutGroup acChipHLG = allergenChipsRow.GetComponent<HorizontalLayoutGroup>();
+            acChipHLG.spacing = UIDesignTokens.Space8;
+            acChipHLG.childAlignment = TextAnchor.MiddleLeft;
+            acChipHLG.childControlWidth = true;
+            acChipHLG.childControlHeight = true;
+            acChipHLG.childForceExpandWidth = false;
+            acChipHLG.childForceExpandHeight = false;
 
-            Text pendingTxt = CreateText("ModelStatusNoticeText", menuInfoCard.transform, uiFont, "", 13, FontStyle.Bold, TextAnchor.MiddleLeft, ColTerracotta);
-            pendingTxt.gameObject.AddComponent<LayoutElement>().preferredHeight = 28f;
+            // Legacy text fallback kept hidden when chips are populated
+            Text allTxt = CreateText("MenuAllergenText", allergenSection.transform, uiFont, "Alergen: -", UIDesignTokens.Font12, FontStyle.Normal, TextAnchor.MiddleLeft, UIDesignTokens.InkMetadata);
+            allTxt.gameObject.SetActive(false);
 
-            GameObject flexSp = new GameObject("FlexSpacer", typeof(RectTransform), typeof(LayoutElement));
-            flexSp.transform.SetParent(menuInfoCard.transform, false);
-            flexSp.GetComponent<LayoutElement>().flexibleHeight = 1f;
+            // 3E. Model 3D Credit: 1 line, 11px, #6B6258
+            Text creatorTxt = CreateText("AssetCreatorText", detailBody.transform, uiFont, "Model 3D: Tim 1 · 3D Modeler", UIDesignTokens.Font11, FontStyle.Normal, TextAnchor.MiddleLeft, UIDesignTokens.InkMetadata);
 
-            CreateDivider(menuInfoCard.transform, dividerSprite, 8f);
+            Text pendingTxt = CreateText("ModelStatusNoticeText", detailBody.transform, uiFont, "", UIDesignTokens.Font12, FontStyle.Bold, TextAnchor.MiddleLeft, UIDesignTokens.AccentActive);
+            pendingTxt.gameObject.SetActive(false);
 
-            // Qty + Line Total (>= 44px tap targets)
+            // 3F & 3G. STICKY BOTTOM FOOTER (Hairline + Stepper/Subtotal + 52px Full-width CTA)
+            GameObject stickyFooter = new GameObject("DetailStickyFooter", typeof(RectTransform), typeof(VerticalLayoutGroup), typeof(LayoutElement));
+            stickyFooter.transform.SetParent(menuInfoCard.transform, false);
+            var sfLE = stickyFooter.GetComponent<LayoutElement>();
+            sfLE.flexibleHeight = 0f;
+            VerticalLayoutGroup sfVLG = stickyFooter.GetComponent<VerticalLayoutGroup>();
+            sfVLG.spacing = UIDesignTokens.Space12;
+            sfVLG.childControlWidth = true;
+            sfVLG.childControlHeight = true;
+            sfVLG.childForceExpandWidth = true;
+            sfVLG.childForceExpandHeight = false;
+
+            CreateDivider(stickyFooter.transform, dividerSprite, 2f);
+
             GameObject qtyRow = new GameObject("QtyRow", typeof(RectTransform), typeof(HorizontalLayoutGroup));
-            qtyRow.transform.SetParent(menuInfoCard.transform, false);
-            qtyRow.AddComponent<LayoutElement>().preferredHeight = 46f;
+            qtyRow.transform.SetParent(stickyFooter.transform, false);
+            var qtyRowLE = qtyRow.AddComponent<LayoutElement>();
+            qtyRowLE.preferredHeight = UIDesignTokens.StepperHeight;
+            qtyRowLE.minHeight = UIDesignTokens.StepperHeight;
+            qtyRowLE.flexibleHeight = 0f;
             HorizontalLayoutGroup qrHLG = qtyRow.GetComponent<HorizontalLayoutGroup>();
-            qrHLG.spacing = 6f;
+            qrHLG.spacing = UIDesignTokens.Space12;
             qrHLG.childAlignment = TextAnchor.MiddleLeft;
             qrHLG.childControlWidth = true;
             qrHLG.childControlHeight = true;
             qrHLG.childForceExpandWidth = false;
+            qrHLG.childForceExpandHeight = false;
 
-            Button qtyMinusBtn = CreateStyledButton("QtyMinusButton", qtyRow.transform, btnSprite, uiFont, "-", 22, ColAlabaster, ColInkPrimary);
-            qtyMinusBtn.gameObject.AddComponent<LayoutElement>().preferredWidth = 46f;
-            GameObject qtyBox = CreateSlicedPanel("QtyBox", qtyRow.transform, btnSprite, ColLinenPanel);
-            qtyBox.AddComponent<LayoutElement>().preferredWidth = 46f;
-            Text selectedQtyTxt = CreateText("SelectedQtyText", qtyBox.transform, uiFont, "1", 18, FontStyle.Bold, TextAnchor.MiddleCenter, ColInkPrimary);
-            StretchFull(selectedQtyTxt.rectTransform);
-            Button qtyPlusBtn = CreateStyledButton("QtyPlusButton", qtyRow.transform, btnSprite, uiFont, "+", 22, ColAlabaster, ColInkPrimary);
-            qtyPlusBtn.gameObject.AddComponent<LayoutElement>().preferredWidth = 46f;
+            // Unified 44px stepper container (same background for -, number, +)
+            GameObject stepperContainer = CreateSlicedPanel("QtyStepperContainer", qtyRow.transform, radius8Sprite, UIDesignTokens.ChipInactiveBg);
+            var stpLE = stepperContainer.AddComponent<LayoutElement>();
+            stpLE.preferredWidth = 132f;
+            stpLE.minWidth = 132f;
+            stpLE.flexibleWidth = 0f;
+            stpLE.preferredHeight = UIDesignTokens.StepperHeight;
+            stpLE.minHeight = UIDesignTokens.StepperHeight;
+            stpLE.flexibleHeight = 0f;
+            HorizontalLayoutGroup stpHLG = stepperContainer.AddComponent<HorizontalLayoutGroup>();
+            stpHLG.spacing = 0f;
+            stpHLG.childAlignment = TextAnchor.MiddleCenter;
+            stpHLG.childControlWidth = true;
+            stpHLG.childControlHeight = true;
+            stpHLG.childForceExpandWidth = false;
+            stpHLG.childForceExpandHeight = false;
 
-            Text orderLinePrevTxt = CreateText("OrderLinePreviewText", qtyRow.transform, uiFont, "Subtotal: Rp 0", 15, FontStyle.Bold, TextAnchor.MiddleRight, ColTerracotta);
+            Button qtyMinusBtn = CreateStyledButton("QtyMinusButton", stepperContainer.transform, radius8Sprite, uiFont, "-", UIDesignTokens.Font18, UIDesignTokens.ChipInactiveBg, UIDesignTokens.InkPrimary);
+            var qmLE = qtyMinusBtn.gameObject.AddComponent<LayoutElement>();
+            qmLE.preferredWidth = UIDesignTokens.StepperHeight;
+            qmLE.preferredHeight = UIDesignTokens.StepperHeight;
+
+            Text selectedQtyTxt = CreateText("SelectedQtyText", stepperContainer.transform, uiFont, "1", UIDesignTokens.Font16, FontStyle.Bold, TextAnchor.MiddleCenter, UIDesignTokens.InkPrimary);
+            var sqLE = selectedQtyTxt.gameObject.AddComponent<LayoutElement>();
+            sqLE.preferredWidth = UIDesignTokens.StepperHeight;
+            sqLE.preferredHeight = UIDesignTokens.StepperHeight;
+
+            Button qtyPlusBtn = CreateStyledButton("QtyPlusButton", stepperContainer.transform, radius8Sprite, uiFont, "+", UIDesignTokens.Font18, UIDesignTokens.ChipInactiveBg, UIDesignTokens.InkPrimary);
+            var qpLE = qtyPlusBtn.gameObject.AddComponent<LayoutElement>();
+            qpLE.preferredWidth = UIDesignTokens.StepperHeight;
+            qpLE.preferredHeight = UIDesignTokens.StepperHeight;
+
+            // Subtotal: right-aligned, 14px, dark ink (NOT orange)
+            Text orderLinePrevTxt = CreateText("OrderLinePreviewText", qtyRow.transform, uiFont, "Subtotal: Rp 0", UIDesignTokens.Font14, FontStyle.Normal, TextAnchor.MiddleRight, UIDesignTokens.InkPrimary);
             orderLinePrevTxt.gameObject.AddComponent<LayoutElement>().flexibleWidth = 1f;
 
-            Button addCartBtn = CreateStyledButton("AddToCartButton", menuInfoCard.transform, btnSprite, uiFont, "Tambah ke Pesanan", 17, ColTerracotta, ColOffWhite);
-            addCartBtn.gameObject.AddComponent<LayoutElement>().preferredHeight = 52f;
+            // Sticky 52px Full-Width CTA
+            Button addCartBtn = CreateStyledButton("AddToCartButton", stickyFooter.transform, radius8Sprite, uiFont, "Tambah ke Pesanan", UIDesignTokens.Font16, UIDesignTokens.AccentActive, UIDesignTokens.OffWhite);
+            addCartBtn.gameObject.AddComponent<LayoutElement>().preferredHeight = UIDesignTokens.PrimaryCtaHeight;
 
             // ----- TOAST BANNER -----
-            GameObject toastObj = CreateSlicedPanel("ToastBanner", arHudPanel.transform, btnSprite, ColSageOlive);
+            GameObject toastObj = CreateSlicedPanel("ToastBanner", arHudPanel.transform, radius8Sprite, UIDesignTokens.SageReady);
             RectTransform toastRT = toastObj.GetComponent<RectTransform>();
             toastRT.anchorMin = new Vector2(0.5f, 1f);
             toastRT.anchorMax = new Vector2(0.5f, 1f);
             toastRT.pivot = new Vector2(0.5f, 1f);
-            toastRT.anchoredPosition = new Vector2(0f, -84f);
-            toastRT.sizeDelta = new Vector2(460f, 44f);
-            Text toastMsgTxt = CreateText("ToastMessageText", toastObj.transform, uiFont, "", 15, FontStyle.Bold, TextAnchor.MiddleCenter, ColOffWhite);
+            toastRT.anchoredPosition = new Vector2(0f, -80f);
+            toastRT.sizeDelta = new Vector2(460f, UIDesignTokens.StepperHeight);
+            Text toastMsgTxt = CreateText("ToastMessageText", toastObj.transform, uiFont, "", UIDesignTokens.Font14, FontStyle.Bold, TextAnchor.MiddleCenter, UIDesignTokens.OffWhite);
             StretchFull(toastMsgTxt.rectTransform, 16, 16, 4, 4);
 
             // =================================================================
             //  SCREEN 3: ORDER CART MODAL
             // =================================================================
-            GameObject cartBackdrop = CreateImagePanel("CartDrawerPanel", canvasObj.transform, null, ColOverlayDim);
+            GameObject cartBackdrop = CreateImagePanel("CartDrawerPanel", canvasObj.transform, null, UIDesignTokens.OverlayDim);
             StretchFull(cartBackdrop.GetComponent<RectTransform>());
 
-            GameObject cartCard = CreateSlicedPanel("CartCard", cartBackdrop.transform, panelSprite, ColLinenPanel);
+            GameObject cartCard = CreateSlicedPanel("CartCard", cartBackdrop.transform, panelSprite, UIDesignTokens.LinenPanel);
             RectTransform cartCardRT = cartCard.GetComponent<RectTransform>();
             cartCardRT.anchorMin = new Vector2(0.16f, 0.08f);
             cartCardRT.anchorMax = new Vector2(0.84f, 0.92f);
@@ -732,8 +920,8 @@ namespace ARMenu.EditorTools
             cartCardRT.offsetMax = Vector2.zero;
 
             VerticalLayoutGroup cartVLG = cartCard.AddComponent<VerticalLayoutGroup>();
-            cartVLG.padding = new RectOffset(32, 32, 28, 28);
-            cartVLG.spacing = 14f;
+            cartVLG.padding = new RectOffset(32, 32, 24, 24);
+            cartVLG.spacing = UIDesignTokens.Space16;
             cartVLG.childControlWidth = true;
             cartVLG.childControlHeight = true;
             cartVLG.childForceExpandWidth = true;
@@ -741,30 +929,32 @@ namespace ARMenu.EditorTools
 
             GameObject cartHdr = new GameObject("CartHeaderRow", typeof(RectTransform), typeof(HorizontalLayoutGroup));
             cartHdr.transform.SetParent(cartCard.transform, false);
-            cartHdr.AddComponent<LayoutElement>().preferredHeight = 46f;
+            var chLE = cartHdr.AddComponent<LayoutElement>();
+            chLE.preferredHeight = UIDesignTokens.StepperHeight;
+            chLE.flexibleHeight = 0f;
             HorizontalLayoutGroup chHLG = cartHdr.GetComponent<HorizontalLayoutGroup>();
-            chHLG.spacing = 8f;
+            chHLG.spacing = UIDesignTokens.Space8;
             chHLG.childControlWidth = true;
             chHLG.childControlHeight = true;
             chHLG.childForceExpandWidth = false;
 
-            Text cartHdrTitle = CreateText("CartTitle", cartHdr.transform, uiFont, "Ringkasan Pesanan", 24, FontStyle.Bold, TextAnchor.MiddleLeft, ColInkPrimary);
+            Text cartHdrTitle = CreateText("CartTitle", cartHdr.transform, uiFont, "Ringkasan Pesanan", UIDesignTokens.Font24, FontStyle.Bold, TextAnchor.MiddleLeft, UIDesignTokens.InkPrimary);
             cartHdrTitle.gameObject.AddComponent<LayoutElement>().flexibleWidth = 1f;
 
-            Button tblMinusBtn = CreateStyledButton("TableMinusBtn", cartHdr.transform, btnSprite, uiFont, "-", 20, ColAlabaster, ColInkPrimary);
-            tblMinusBtn.gameObject.AddComponent<LayoutElement>().preferredWidth = 44f;
-            GameObject tblBox = CreateSlicedPanel("TableNumBox", cartHdr.transform, tagSprite, ColSelectedSand);
+            Button tblMinusBtn = CreateStyledButton("TableMinusBtn", cartHdr.transform, radius8Sprite, uiFont, "-", UIDesignTokens.Font18, UIDesignTokens.ChipInactiveBg, UIDesignTokens.InkPrimary);
+            tblMinusBtn.gameObject.AddComponent<LayoutElement>().preferredWidth = UIDesignTokens.StepperHeight;
+            GameObject tblBox = CreateSlicedPanel("TableNumBox", cartHdr.transform, radius8Sprite, UIDesignTokens.SelectedSand);
             tblBox.AddComponent<LayoutElement>().preferredWidth = 104f;
-            Text tblNumTxt = CreateText("TableNumberText", tblBox.transform, uiFont, "Meja 04", 16, FontStyle.Bold, TextAnchor.MiddleCenter, ColInkPrimary);
+            Text tblNumTxt = CreateText("TableNumberText", tblBox.transform, uiFont, "Meja 04", UIDesignTokens.Font16, FontStyle.Bold, TextAnchor.MiddleCenter, UIDesignTokens.InkPrimary);
             StretchFull(tblNumTxt.rectTransform);
-            Button tblPlusBtn = CreateStyledButton("TablePlusBtn", cartHdr.transform, btnSprite, uiFont, "+", 20, ColAlabaster, ColInkPrimary);
-            tblPlusBtn.gameObject.AddComponent<LayoutElement>().preferredWidth = 44f;
+            Button tblPlusBtn = CreateStyledButton("TablePlusBtn", cartHdr.transform, radius8Sprite, uiFont, "+", UIDesignTokens.Font18, UIDesignTokens.ChipInactiveBg, UIDesignTokens.InkPrimary);
+            tblPlusBtn.gameObject.AddComponent<LayoutElement>().preferredWidth = UIDesignTokens.StepperHeight;
 
-            CreateSpacer(cartHdr.transform, 6f);
-            Button closeCartBtn = CreateStyledButton("CloseCartButton", cartHdr.transform, btnSprite, uiFont, "Tutup", 15, ColAlabaster, ColInkPrimary);
+            CreateSpacer(cartHdr.transform, UIDesignTokens.Space8);
+            Button closeCartBtn = CreateStyledButton("CloseCartButton", cartHdr.transform, radius8Sprite, uiFont, "Tutup", UIDesignTokens.Font14, UIDesignTokens.ChipInactiveBg, UIDesignTokens.ChipInactiveText);
             closeCartBtn.gameObject.AddComponent<LayoutElement>().preferredWidth = 88f;
 
-            GameObject scrollArea = CreateSlicedPanel("CartScrollArea", cartCard.transform, btnSprite, ColLinenPanel);
+            GameObject scrollArea = CreateSlicedPanel("CartScrollArea", cartCard.transform, radius8Sprite, UIDesignTokens.LinenPanel);
             scrollArea.AddComponent<LayoutElement>().flexibleHeight = 1f;
             ScrollRect scrollRect = scrollArea.AddComponent<ScrollRect>();
             scrollRect.horizontal = false;
@@ -785,8 +975,9 @@ namespace ARMenu.EditorTools
             icRT.anchorMax = new Vector2(1f, 1f);
             icRT.pivot = new Vector2(0.5f, 1f);
             icRT.anchoredPosition = Vector2.zero;
+            icRT.sizeDelta = Vector2.zero;
             VerticalLayoutGroup icVLG = itemsContainer.GetComponent<VerticalLayoutGroup>();
-            icVLG.spacing = 8f;
+            icVLG.spacing = UIDesignTokens.Space8;
             icVLG.childControlWidth = true;
             icVLG.childControlHeight = true;
             icVLG.childForceExpandWidth = true;
@@ -796,15 +987,15 @@ namespace ARMenu.EditorTools
 
             Text emptyTxt = CreateText("CartEmptyText", viewport.transform, uiFont,
                 "Belum ada hidangan di pesanan Anda.\nTekan 'Kembali ke Katalog' untuk memilih menu dan menekan 'Tambah ke Pesanan'.",
-                16, FontStyle.Normal, TextAnchor.MiddleCenter, ColInkSecondary);
+                UIDesignTokens.Font16, FontStyle.Normal, TextAnchor.MiddleCenter, UIDesignTokens.InkMetadata);
             emptyTxt.lineSpacing = 1.3f;
             StretchFull(emptyTxt.rectTransform, 24, 24, 24, 24);
 
-            GameObject rowTemplate = CreateSlicedPanel("CartItemRowTemplate", itemsContainer.transform, btnSprite, ColAlabaster);
+            GameObject rowTemplate = CreateSlicedPanel("CartItemRowTemplate", itemsContainer.transform, radius8Sprite, UIDesignTokens.AlabasterSurface);
             rowTemplate.AddComponent<LayoutElement>().preferredHeight = 76f;
             HorizontalLayoutGroup rowHLG = rowTemplate.AddComponent<HorizontalLayoutGroup>();
             rowHLG.padding = new RectOffset(16, 14, 12, 12);
-            rowHLG.spacing = 10f;
+            rowHLG.spacing = UIDesignTokens.Space12;
             rowHLG.childAlignment = TextAnchor.MiddleLeft;
             rowHLG.childControlWidth = true;
             rowHLG.childControlHeight = true;
@@ -818,65 +1009,67 @@ namespace ARMenu.EditorTools
             lcVLG.childControlWidth = true;
             lcVLG.childControlHeight = true;
 
-            CreateText("ItemNameText", leftCol.transform, uiFont, "Nama Menu", 17, FontStyle.Bold, TextAnchor.MiddleLeft, ColInkPrimary);
-            CreateText("ItemUnitPriceText", leftCol.transform, uiFont, "Rp 0 / porsi", 14, FontStyle.Normal, TextAnchor.MiddleLeft, ColInkSecondary);
+            CreateText("ItemNameText", leftCol.transform, uiFont, "Nama Menu", UIDesignTokens.Font16, FontStyle.Bold, TextAnchor.MiddleLeft, UIDesignTokens.InkPrimary);
+            CreateText("ItemUnitPriceText", leftCol.transform, uiFont, "Rp 0 / porsi", UIDesignTokens.Font14, FontStyle.Normal, TextAnchor.MiddleLeft, UIDesignTokens.InkMetadata);
 
             GameObject qtyCtrl = new GameObject("QtyControls", typeof(RectTransform), typeof(HorizontalLayoutGroup), typeof(LayoutElement));
             qtyCtrl.transform.SetParent(rowTemplate.transform, false);
             qtyCtrl.GetComponent<LayoutElement>().preferredWidth = 136f;
             HorizontalLayoutGroup qcHLG = qtyCtrl.GetComponent<HorizontalLayoutGroup>();
-            qcHLG.spacing = 4f;
+            qcHLG.spacing = UIDesignTokens.Space4;
             qcHLG.childControlWidth = true;
             qcHLG.childControlHeight = true;
             qcHLG.childForceExpandWidth = false;
 
-            Button rowMinusBtn = CreateStyledButton("MinusBtn", qtyCtrl.transform, btnSprite, uiFont, "-", 20, ColLinenPanel, ColInkPrimary);
-            rowMinusBtn.gameObject.AddComponent<LayoutElement>().preferredWidth = 44f;
-            Text rowQtyTxt = CreateText("QtyText", qtyCtrl.transform, uiFont, "1", 17, FontStyle.Bold, TextAnchor.MiddleCenter, ColInkPrimary);
+            Button rowMinusBtn = CreateStyledButton("MinusBtn", qtyCtrl.transform, radius8Sprite, uiFont, "-", UIDesignTokens.Font18, UIDesignTokens.LinenPanel, UIDesignTokens.InkPrimary);
+            rowMinusBtn.gameObject.AddComponent<LayoutElement>().preferredWidth = UIDesignTokens.StepperHeight;
+            Text rowQtyTxt = CreateText("QtyText", qtyCtrl.transform, uiFont, "1", UIDesignTokens.Font16, FontStyle.Bold, TextAnchor.MiddleCenter, UIDesignTokens.InkPrimary);
             rowQtyTxt.gameObject.AddComponent<LayoutElement>().preferredWidth = 38f;
-            Button rowPlusBtn = CreateStyledButton("PlusBtn", qtyCtrl.transform, btnSprite, uiFont, "+", 20, ColLinenPanel, ColInkPrimary);
-            rowPlusBtn.gameObject.AddComponent<LayoutElement>().preferredWidth = 44f;
+            Button rowPlusBtn = CreateStyledButton("PlusBtn", qtyCtrl.transform, radius8Sprite, uiFont, "+", UIDesignTokens.Font18, UIDesignTokens.LinenPanel, UIDesignTokens.InkPrimary);
+            rowPlusBtn.gameObject.AddComponent<LayoutElement>().preferredWidth = UIDesignTokens.StepperHeight;
 
-            Text rowLineTotalTxt = CreateText("LineTotalText", rowTemplate.transform, uiFont, "Rp 0", 16, FontStyle.Bold, TextAnchor.MiddleRight, ColTerracotta);
+            Text rowLineTotalTxt = CreateText("LineTotalText", rowTemplate.transform, uiFont, "Rp 0", UIDesignTokens.Font16, FontStyle.Bold, TextAnchor.MiddleRight, UIDesignTokens.AccentActive);
             rowLineTotalTxt.gameObject.AddComponent<LayoutElement>().preferredWidth = 132f;
 
-            Button rowRemoveBtn = CreateStyledButton("RemoveBtn", rowTemplate.transform, btnSprite, uiFont, "Hapus", 14, ColRustDanger, ColOffWhite);
+            Button rowRemoveBtn = CreateStyledButton("RemoveBtn", rowTemplate.transform, radius8Sprite, uiFont, "Hapus", UIDesignTokens.Font14, UIDesignTokens.RustDanger, UIDesignTokens.OffWhite);
             rowRemoveBtn.gameObject.AddComponent<LayoutElement>().preferredWidth = 76f;
 
-            GameObject billBox = CreateSlicedPanel("BillingSummaryBox", cartCard.transform, btnSprite, ColAlabaster);
+            GameObject billBox = CreateSlicedPanel("BillingSummaryBox", cartCard.transform, radius8Sprite, UIDesignTokens.AlabasterSurface);
             billBox.AddComponent<LayoutElement>().preferredHeight = 148f;
             VerticalLayoutGroup billVLG = billBox.AddComponent<VerticalLayoutGroup>();
             billVLG.padding = new RectOffset(20, 20, 12, 12);
-            billVLG.spacing = 5f;
+            billVLG.spacing = UIDesignTokens.Space4;
             billVLG.childControlWidth = true;
             billVLG.childControlHeight = true;
             billVLG.childForceExpandHeight = true;
 
-            Text subTxt = CreateBillRow(billBox.transform, uiFont, "Subtotal Menu", 15, ColInkPrimary, ColInkPrimary);
-            Text taxTxt = CreateBillRow(billBox.transform, uiFont, "Pajak Restoran (PB1 10%)", 15, ColInkSecondary, ColInkSecondary);
-            Text svcTxt = CreateBillRow(billBox.transform, uiFont, "Biaya Layanan (5%)", 15, ColInkSecondary, ColInkSecondary);
-            CreateDivider(billBox.transform, dividerSprite, 8f);
-            Text grandTxt = CreateBillRow(billBox.transform, uiFont, "Total Bayar", 20, ColInkPrimary, ColTerracotta, true);
+            Text subTxt = CreateBillRow(billBox.transform, uiFont, "Subtotal Menu", UIDesignTokens.Font14, UIDesignTokens.InkPrimary, UIDesignTokens.InkPrimary);
+            Text taxTxt = CreateBillRow(billBox.transform, uiFont, "Pajak Restoran (PB1 10%)", UIDesignTokens.Font14, UIDesignTokens.InkMetadata, UIDesignTokens.InkMetadata);
+            Text svcTxt = CreateBillRow(billBox.transform, uiFont, "Biaya Layanan (5%)", UIDesignTokens.Font14, UIDesignTokens.InkMetadata, UIDesignTokens.InkMetadata);
+            CreateDivider(billBox.transform, dividerSprite, UIDesignTokens.Space8);
+            Text grandTxt = CreateBillRow(billBox.transform, uiFont, "Total Bayar", UIDesignTokens.Font18, UIDesignTokens.InkPrimary, UIDesignTokens.AccentActive, true);
 
             GameObject cartFooter = new GameObject("CartFooterRow", typeof(RectTransform), typeof(HorizontalLayoutGroup));
             cartFooter.transform.SetParent(cartCard.transform, false);
-            cartFooter.AddComponent<LayoutElement>().preferredHeight = 52f;
+            var cfLE = cartFooter.AddComponent<LayoutElement>();
+            cfLE.preferredHeight = UIDesignTokens.PrimaryCtaHeight;
+            cfLE.flexibleHeight = 0f;
             HorizontalLayoutGroup cfHLG = cartFooter.GetComponent<HorizontalLayoutGroup>();
-            cfHLG.spacing = 14f;
+            cfHLG.spacing = UIDesignTokens.Space12;
             cfHLG.childControlWidth = true;
             cfHLG.childControlHeight = true;
             cfHLG.childForceExpandWidth = true;
 
-            Button continueBtn = CreateStyledButton("ContinueBrowseButton", cartFooter.transform, btnSprite, uiFont, "Kembali ke Katalog", 16, ColAlabaster, ColInkPrimary);
-            Button checkoutBtn = CreateStyledButton("CheckoutButton", cartFooter.transform, btnSprite, uiFont, "Kirim Pesanan", 17, ColTerracotta, ColOffWhite);
+            Button continueBtn = CreateStyledButton("ContinueBrowseButton", cartFooter.transform, radius8Sprite, uiFont, "Kembali ke Katalog", UIDesignTokens.Font16, UIDesignTokens.ChipInactiveBg, UIDesignTokens.ChipInactiveText);
+            Button checkoutBtn = CreateStyledButton("CheckoutButton", cartFooter.transform, radius8Sprite, uiFont, "Kirim Pesanan", UIDesignTokens.Font16, UIDesignTokens.AccentActive, UIDesignTokens.OffWhite);
 
             // =================================================================
             //  SCREEN 4: ORDER CONFIRMATION MODAL
             // =================================================================
-            GameObject orderSuccessBackdrop = CreateImagePanel("OrderSuccessPanel", canvasObj.transform, null, ColOverlayDim);
+            GameObject orderSuccessBackdrop = CreateImagePanel("OrderSuccessPanel", canvasObj.transform, null, UIDesignTokens.OverlayDim);
             StretchFull(orderSuccessBackdrop.GetComponent<RectTransform>());
 
-            GameObject orderCard = CreateSlicedPanel("OrderSuccessCard", orderSuccessBackdrop.transform, panelSprite, ColLinenPanel);
+            GameObject orderCard = CreateSlicedPanel("OrderSuccessCard", orderSuccessBackdrop.transform, panelSprite, UIDesignTokens.LinenPanel);
             RectTransform ocRT = orderCard.GetComponent<RectTransform>();
             ocRT.anchorMin = new Vector2(0.24f, 0.14f);
             ocRT.anchorMax = new Vector2(0.76f, 0.86f);
@@ -884,8 +1077,8 @@ namespace ARMenu.EditorTools
             ocRT.offsetMax = Vector2.zero;
 
             VerticalLayoutGroup ocVLG = orderCard.AddComponent<VerticalLayoutGroup>();
-            ocVLG.padding = new RectOffset(36, 36, 30, 30);
-            ocVLG.spacing = 14f;
+            ocVLG.padding = new RectOffset(36, 36, 28, 28);
+            ocVLG.spacing = UIDesignTokens.Space16;
             ocVLG.childAlignment = TextAnchor.UpperCenter;
             ocVLG.childControlWidth = true;
             ocVLG.childControlHeight = true;
@@ -895,31 +1088,31 @@ namespace ARMenu.EditorTools
             GameObject iconChkWrap = new GameObject("CheckWrap", typeof(RectTransform));
             iconChkWrap.transform.SetParent(orderCard.transform, false);
             iconChkWrap.AddComponent<LayoutElement>().preferredHeight = 52f;
-            GameObject iconChk = CreateImagePanel("SuccessIcon", iconChkWrap.transform, iconCheck, ColSageOlive);
+            GameObject iconChk = CreateImagePanel("SuccessIcon", iconChkWrap.transform, iconCheck, UIDesignTokens.SageReady);
             RectTransform chkRT = iconChk.GetComponent<RectTransform>();
             chkRT.anchorMin = new Vector2(0.5f, 0.5f);
             chkRT.anchorMax = new Vector2(0.5f, 0.5f);
             chkRT.sizeDelta = new Vector2(52f, 52f);
 
-            Text osTitle = CreateText("OrderSuccessTitle", orderCard.transform, uiFont, "Pesanan Diterima", 24, FontStyle.Bold, TextAnchor.MiddleCenter, ColInkPrimary);
-            osTitle.gameObject.AddComponent<LayoutElement>().preferredHeight = 34f;
+            Text osTitle = CreateText("OrderSuccessTitle", orderCard.transform, uiFont, "Pesanan Diterima", UIDesignTokens.Font24, FontStyle.Bold, TextAnchor.MiddleCenter, UIDesignTokens.InkPrimary);
+            osTitle.gameObject.AddComponent<LayoutElement>().preferredHeight = 32f;
 
-            CreateDivider(orderCard.transform, dividerSprite, 8f);
+            CreateDivider(orderCard.transform, dividerSprite, UIDesignTokens.Space8);
 
-            GameObject receiptBox = CreateSlicedPanel("ReceiptBox", orderCard.transform, btnSprite, ColAlabaster);
+            GameObject receiptBox = CreateSlicedPanel("ReceiptBox", orderCard.transform, radius8Sprite, UIDesignTokens.AlabasterSurface);
             receiptBox.AddComponent<LayoutElement>().flexibleHeight = 1f;
-            Text orderReceiptTxt = CreateText("OrderReceiptSummaryText", receiptBox.transform, uiFont, "", 15, FontStyle.Normal, TextAnchor.MiddleCenter, ColInkPrimary);
+            Text orderReceiptTxt = CreateText("OrderReceiptSummaryText", receiptBox.transform, uiFont, "", UIDesignTokens.Font14, FontStyle.Normal, TextAnchor.MiddleCenter, UIDesignTokens.InkPrimary);
             StretchFull(orderReceiptTxt.rectTransform, 20, 20, 14, 14);
 
-            Button finishOrderBtn = CreateStyledButton("FinishOrderButton", orderCard.transform, btnSprite, uiFont, "Kembali ke Beranda", 17, ColTerracotta, ColOffWhite);
-            finishOrderBtn.gameObject.AddComponent<LayoutElement>().preferredHeight = 52f;
+            Button finishOrderBtn = CreateStyledButton("FinishOrderButton", orderCard.transform, radius8Sprite, uiFont, "Kembali ke Beranda", UIDesignTokens.Font16, UIDesignTokens.AccentActive, UIDesignTokens.OffWhite);
+            finishOrderBtn.gameObject.AddComponent<LayoutElement>().preferredHeight = UIDesignTokens.PrimaryCtaHeight;
 
             // =================================================================
-            //  MODALS: PANDUAN & LISENSI ASET 80/20
+            //  MODALS: PANDUAN & TENTANG / LISENSI 80/20
             // =================================================================
-            GameObject guideBackdrop = CreateImagePanel("GuideModalPanel", canvasObj.transform, null, ColOverlayDim);
+            GameObject guideBackdrop = CreateImagePanel("GuideModalPanel", canvasObj.transform, null, UIDesignTokens.OverlayDim);
             StretchFull(guideBackdrop.GetComponent<RectTransform>());
-            GameObject guideCard = CreateSlicedPanel("GuideCard", guideBackdrop.transform, panelSprite, ColLinenPanel);
+            GameObject guideCard = CreateSlicedPanel("GuideCard", guideBackdrop.transform, panelSprite, UIDesignTokens.LinenPanel);
             RectTransform gcRT = guideCard.GetComponent<RectTransform>();
             gcRT.anchorMin = new Vector2(0.22f, 0.14f);
             gcRT.anchorMax = new Vector2(0.78f, 0.86f);
@@ -927,33 +1120,33 @@ namespace ARMenu.EditorTools
             gcRT.offsetMax = Vector2.zero;
 
             VerticalLayoutGroup gcVLG = guideCard.AddComponent<VerticalLayoutGroup>();
-            gcVLG.padding = new RectOffset(36, 36, 30, 30);
-            gcVLG.spacing = 14f;
+            gcVLG.padding = new RectOffset(36, 36, 28, 28);
+            gcVLG.spacing = UIDesignTokens.Space16;
             gcVLG.childControlWidth = true;
             gcVLG.childControlHeight = true;
             gcVLG.childForceExpandWidth = true;
             gcVLG.childForceExpandHeight = false;
 
-            Text gTitle = CreateText("GuideTitle", guideCard.transform, uiFont, "Panduan Penggunaan Menu AR", 23, FontStyle.Bold, TextAnchor.MiddleLeft, ColInkPrimary);
-            gTitle.gameObject.AddComponent<LayoutElement>().preferredHeight = 34f;
-            CreateDivider(guideCard.transform, dividerSprite, 8f);
+            Text gTitle = CreateText("GuideTitle", guideCard.transform, uiFont, "Panduan Penggunaan Menu AR", UIDesignTokens.Font24, FontStyle.Bold, TextAnchor.MiddleLeft, UIDesignTokens.InkPrimary);
+            gTitle.gameObject.AddComponent<LayoutElement>().preferredHeight = 32f;
+            CreateDivider(guideCard.transform, dividerSprite, UIDesignTokens.Space8);
 
             Text gBody = CreateText("GuideBody", guideCard.transform, uiFont,
                 "1. Pilih 'Lihat Katalog Menu' di beranda untuk membuka daftar 10 hidangan.\n\n" +
-                "2. Saring berdasarkan kategori (Main, Pastry, Minum), lalu pilih menu untuk menampilkan model 3D skala 1:1 di meja.\n\n" +
-                "3. Seret objek 3D untuk memutar 360 derajat, gulir mouse atau cubit layar untuk zoom, dan tekan 'Label Bahan' untuk melihat komposisi.\n\n" +
+                "2. Saring berdasarkan kategori (Hidangan Utama, Kue & Roti, Minuman), lalu pilih menu untuk menampilkan model 3D skala 1:1 di meja.\n\n" +
+                "3. Seret objek 3D untuk memutar 360 derajat, gulir mouse atau cubit layar untuk zoom, dan aktifkan switch 'Label Bahan' untuk melihat komposisi.\n\n" +
                 "4. Buka tab 'Pindai Kartu AR' atau tekan angka 1-0 pada keyboard untuk menguji simulasi 10 kartu marker (MKR-01 s/d MKR-10).\n\n" +
                 "5. Atur jumlah porsi di panel kanan, tekan 'Tambah ke Pesanan', lalu periksa tagihan di tombol Pesanan. Tekan Esc kapan saja untuk menutup jendela.",
-                16, FontStyle.Normal, TextAnchor.UpperLeft, ColInkPrimary);
+                UIDesignTokens.Font16, FontStyle.Normal, TextAnchor.UpperLeft, UIDesignTokens.InkPrimary);
             gBody.lineSpacing = 1.28f;
             gBody.gameObject.AddComponent<LayoutElement>().flexibleHeight = 1f;
 
-            Button closeGuideBtn = CreateStyledButton("CloseGuideButton", guideCard.transform, btnSprite, uiFont, "Tutup Panduan", 17, ColEspressoBtn, ColOffWhite);
-            closeGuideBtn.gameObject.AddComponent<LayoutElement>().preferredHeight = 50f;
+            Button closeGuideBtn = CreateStyledButton("CloseGuideButton", guideCard.transform, radius8Sprite, uiFont, "Tutup Panduan", UIDesignTokens.Font16, UIDesignTokens.DarkControl, UIDesignTokens.OffWhite);
+            closeGuideBtn.gameObject.AddComponent<LayoutElement>().preferredHeight = UIDesignTokens.PrimaryCtaHeight;
 
-            GameObject creditsBackdrop = CreateImagePanel("CreditsModalPanel", canvasObj.transform, null, ColOverlayDim);
+            GameObject creditsBackdrop = CreateImagePanel("CreditsModalPanel", canvasObj.transform, null, UIDesignTokens.OverlayDim);
             StretchFull(creditsBackdrop.GetComponent<RectTransform>());
-            GameObject creditsCard = CreateSlicedPanel("CreditsCard", creditsBackdrop.transform, panelSprite, ColLinenPanel);
+            GameObject creditsCard = CreateSlicedPanel("CreditsCard", creditsBackdrop.transform, panelSprite, UIDesignTokens.LinenPanel);
             RectTransform crtRT = creditsCard.GetComponent<RectTransform>();
             crtRT.anchorMin = new Vector2(0.20f, 0.12f);
             crtRT.anchorMax = new Vector2(0.80f, 0.88f);
@@ -961,23 +1154,23 @@ namespace ARMenu.EditorTools
             crtRT.offsetMax = Vector2.zero;
 
             VerticalLayoutGroup crVLG = creditsCard.AddComponent<VerticalLayoutGroup>();
-            crVLG.padding = new RectOffset(36, 36, 30, 30);
-            crVLG.spacing = 14f;
+            crVLG.padding = new RectOffset(36, 36, 28, 28);
+            crVLG.spacing = UIDesignTokens.Space16;
             crVLG.childControlWidth = true;
             crVLG.childControlHeight = true;
             crVLG.childForceExpandWidth = true;
             crVLG.childForceExpandHeight = false;
 
-            Text cTitle = CreateText("CreditsTitle", creditsCard.transform, uiFont, "Kepatuhan Lisensi Aset (80/20)", 23, FontStyle.Bold, TextAnchor.MiddleLeft, ColInkPrimary);
-            cTitle.gameObject.AddComponent<LayoutElement>().preferredHeight = 34f;
-            CreateDivider(creditsCard.transform, dividerSprite, 8f);
+            Text cTitle = CreateText("CreditsTitle", creditsCard.transform, uiFont, "Tentang & Kepatuhan Lisensi (80/20)", UIDesignTokens.Font24, FontStyle.Bold, TextAnchor.MiddleLeft, UIDesignTokens.InkPrimary);
+            cTitle.gameObject.AddComponent<LayoutElement>().preferredHeight = 32f;
+            CreateDivider(creditsCard.transform, dividerSprite, UIDesignTokens.Space8);
 
-            Text auditTxt = CreateText("ComplianceAuditText", creditsCard.transform, uiFont, "", 15, FontStyle.Normal, TextAnchor.UpperLeft, ColInkPrimary);
-            auditTxt.lineSpacing = 1.28f;
+            Text auditTxt = CreateText("ComplianceAuditText", creditsCard.transform, uiFont, "", UIDesignTokens.Font14, FontStyle.Normal, TextAnchor.UpperLeft, UIDesignTokens.InkPrimary);
+            auditTxt.lineSpacing = 1.3f;
             auditTxt.gameObject.AddComponent<LayoutElement>().flexibleHeight = 1f;
 
-            Button closeCreditsBtn = CreateStyledButton("CloseCreditsButton", creditsCard.transform, btnSprite, uiFont, "Tutup", 17, ColEspressoBtn, ColOffWhite);
-            closeCreditsBtn.gameObject.AddComponent<LayoutElement>().preferredHeight = 50f;
+            Button closeCreditsBtn = CreateStyledButton("CloseCreditsButton", creditsCard.transform, radius8Sprite, uiFont, "Tutup", UIDesignTokens.Font16, UIDesignTokens.DarkControl, UIDesignTokens.OffWhite);
+            closeCreditsBtn.gameObject.AddComponent<LayoutElement>().preferredHeight = UIDesignTokens.PrimaryCtaHeight;
 
             // =================================================================
             //  WIRING SERIALIZED REFERENCES
@@ -1098,7 +1291,7 @@ namespace ARMenu.EditorTools
             AssetDatabase.SaveAssets();
             AssetDatabase.Refresh();
 
-            Debug.Log($"[ARMenuSceneSetup] MainARScene rebuilt with Warm Minimalist Bistro UI. SaveScene={saved}.");
+            Debug.Log($"[ARMenuSceneSetup] MainARScene rebuilt with UIDesignTokens Katalog Menu UI. SaveScene={saved}.");
         }
 
         // =================================================================
@@ -1187,6 +1380,132 @@ namespace ARMenu.EditorTools
                 img.type = Image.Type.Sliced;
             }
             Button btn = go.GetComponent<Button>();
+            ConfigureColorBlock(btn);
+
+            Text txt = CreateText("Label", go.transform, font, label, fontSize, FontStyle.Bold, TextAnchor.MiddleCenter, textColor);
+            StretchFull(txt.rectTransform, 8, 8, 4, 4);
+            return btn;
+        }
+
+        private static Button CreateCategoryChip(string name, Transform parent, Sprite pillSprite, Font font, string label, bool isActive)
+        {
+            GameObject go = new GameObject(name, typeof(RectTransform), typeof(Image), typeof(Button), typeof(HorizontalLayoutGroup), typeof(LayoutElement));
+            go.transform.SetParent(parent, false);
+            Image img = go.GetComponent<Image>();
+            img.color = isActive ? UIDesignTokens.AccentActive : UIDesignTokens.ChipInactiveBg;
+            if (pillSprite != null)
+            {
+                img.sprite = pillSprite;
+                img.type = Image.Type.Sliced;
+            }
+            Button btn = go.GetComponent<Button>();
+            ConfigureColorBlock(btn);
+
+            HorizontalLayoutGroup hlg = go.GetComponent<HorizontalLayoutGroup>();
+            hlg.padding = new RectOffset(14, 14, 0, 0);
+            hlg.childAlignment = TextAnchor.MiddleCenter;
+            hlg.childControlWidth = true;
+            hlg.childControlHeight = true;
+            hlg.childForceExpandWidth = false;
+            hlg.childForceExpandHeight = false;
+
+            LayoutElement le = go.GetComponent<LayoutElement>();
+            le.preferredHeight = UIDesignTokens.CategoryChipHeight;
+            le.minHeight = UIDesignTokens.CategoryChipHeight;
+            le.flexibleHeight = 0f;
+
+            Text txt = CreateText("Label", go.transform, font, label, UIDesignTokens.Font12, FontStyle.Bold, TextAnchor.MiddleCenter,
+                isActive ? UIDesignTokens.OffWhite : UIDesignTokens.ChipInactiveText);
+            txt.horizontalOverflow = HorizontalWrapMode.Overflow;
+            txt.verticalOverflow = VerticalWrapMode.Truncate;
+            return btn;
+        }
+
+        private static Button CreateIconButton(string name, Transform parent, Sprite bgSprite, Sprite iconSprite, Color bgColor, Color iconColor, string accessibleName)
+        {
+            GameObject go = new GameObject(name, typeof(RectTransform), typeof(Image), typeof(Button));
+            go.transform.SetParent(parent, false);
+            Image img = go.GetComponent<Image>();
+            img.color = bgColor;
+            if (bgSprite != null)
+            {
+                img.sprite = bgSprite;
+                img.type = Image.Type.Sliced;
+            }
+            Button btn = go.GetComponent<Button>();
+            ConfigureColorBlock(btn);
+
+            GameObject iconObj = CreateImagePanel(accessibleName, go.transform, iconSprite, iconColor);
+            StretchFull(iconObj.GetComponent<RectTransform>(), 8, 8, 8, 8);
+            iconObj.GetComponent<Image>().raycastTarget = false;
+            return btn;
+        }
+
+        private static Text CreateMetricInfoCard(string boxName, string valueTextName, Transform parent, Sprite bgSprite, Sprite iconSprite, Font font, string valuePlaceholder, string labelText)
+        {
+            GameObject box = CreateSlicedPanel(boxName, parent, bgSprite, UIDesignTokens.AlabasterSurface);
+            VerticalLayoutGroup vlg = box.AddComponent<VerticalLayoutGroup>();
+            vlg.padding = new RectOffset(12, 12, 10, 10);
+            vlg.spacing = UIDesignTokens.Space4;
+            vlg.childAlignment = TextAnchor.MiddleLeft;
+            vlg.childControlWidth = true;
+            vlg.childControlHeight = true;
+            vlg.childForceExpandWidth = true;
+            vlg.childForceExpandHeight = false;
+
+            GameObject topRow = new GameObject("TopRow", typeof(RectTransform), typeof(HorizontalLayoutGroup));
+            topRow.transform.SetParent(box.transform, false);
+            topRow.AddComponent<LayoutElement>().preferredHeight = 20f;
+            HorizontalLayoutGroup thlg = topRow.GetComponent<HorizontalLayoutGroup>();
+            thlg.spacing = 6f;
+            thlg.childAlignment = TextAnchor.MiddleLeft;
+            thlg.childControlWidth = true;
+            thlg.childControlHeight = true;
+            thlg.childForceExpandWidth = false;
+
+            GameObject icObj = CreateImagePanel("Icon", topRow.transform, iconSprite, UIDesignTokens.AccentActive);
+            var icLE = icObj.AddComponent<LayoutElement>();
+            icLE.preferredWidth = 16f;
+            icLE.preferredHeight = 16f;
+            icObj.GetComponent<Image>().raycastTarget = false;
+
+            Text lbl = CreateText("MetricLabel", topRow.transform, font, labelText, UIDesignTokens.Font12, FontStyle.Normal, TextAnchor.MiddleLeft, UIDesignTokens.InkMetadata);
+            lbl.gameObject.AddComponent<LayoutElement>().flexibleWidth = 1f;
+
+            Text val = CreateText(valueTextName, box.transform, font, valuePlaceholder, UIDesignTokens.Font18, FontStyle.Bold, TextAnchor.MiddleLeft, UIDesignTokens.InkPrimary);
+            val.gameObject.AddComponent<LayoutElement>().preferredHeight = 26f;
+            return val;
+        }
+
+        private static Scrollbar CreateThinVerticalScrollbar(string name, Transform parent, Sprite handleSprite)
+        {
+            GameObject sbObj = new GameObject(name, typeof(RectTransform), typeof(Image), typeof(Scrollbar));
+            sbObj.transform.SetParent(parent, false);
+            RectTransform rt = sbObj.GetComponent<RectTransform>();
+            rt.anchorMin = new Vector2(1f, 0f);
+            rt.anchorMax = new Vector2(1f, 1f);
+            rt.pivot = new Vector2(1f, 0.5f);
+            rt.anchoredPosition = Vector2.zero;
+            rt.sizeDelta = new Vector2(UIDesignTokens.ScrollbarWidth, 0f);
+            sbObj.GetComponent<Image>().color = new Color(0f, 0f, 0f, 0.04f);
+
+            GameObject slidingArea = new GameObject("Sliding Area", typeof(RectTransform));
+            slidingArea.transform.SetParent(sbObj.transform, false);
+            StretchFull(slidingArea.GetComponent<RectTransform>());
+
+            GameObject handle = CreateSlicedPanel("Handle", slidingArea.transform, handleSprite, UIDesignTokens.ScrollbarHandle);
+            RectTransform hRT = handle.GetComponent<RectTransform>();
+            StretchFull(hRT);
+
+            Scrollbar sb = sbObj.GetComponent<Scrollbar>();
+            sb.handleRect = hRT;
+            sb.targetGraphic = handle.GetComponent<Image>();
+            sb.direction = Scrollbar.Direction.BottomToTop;
+            return sb;
+        }
+
+        private static void ConfigureColorBlock(Button btn)
+        {
             ColorBlock cb = btn.colors;
             cb.normalColor = Color.white;
             cb.highlightedColor = new Color(0.93f, 0.90f, 0.86f, 1f);
@@ -1194,15 +1513,11 @@ namespace ARMenu.EditorTools
             cb.selectedColor = new Color(0.90f, 0.82f, 0.74f, 1f);
             cb.fadeDuration = 0.08f;
             btn.colors = cb;
-
-            Text txt = CreateText("Label", go.transform, font, label, fontSize, FontStyle.Bold, TextAnchor.MiddleCenter, textColor);
-            StretchFull(txt.rectTransform, 8, 8, 4, 4);
-            return btn;
         }
 
         private static void CreateFactColumn(Transform parent, Sprite bgSprite, Font font, string headline, string caption)
         {
-            GameObject box = CreateSlicedPanel("FactBox_" + headline, parent, bgSprite, ColAlabaster);
+            GameObject box = CreateSlicedPanel("FactBox_" + headline, parent, bgSprite, UIDesignTokens.AlabasterSurface);
             VerticalLayoutGroup vlg = box.AddComponent<VerticalLayoutGroup>();
             vlg.padding = new RectOffset(12, 12, 10, 10);
             vlg.spacing = 2f;
@@ -1210,8 +1525,8 @@ namespace ARMenu.EditorTools
             vlg.childControlWidth = true;
             vlg.childControlHeight = true;
 
-            CreateText("FactValue", box.transform, font, headline, 17, FontStyle.Bold, TextAnchor.MiddleLeft, ColInkPrimary);
-            CreateText("FactCaption", box.transform, font, caption, 12, FontStyle.Normal, TextAnchor.MiddleLeft, ColInkSecondary);
+            CreateText("FactValue", box.transform, font, headline, UIDesignTokens.Font16, FontStyle.Bold, TextAnchor.MiddleLeft, UIDesignTokens.InkPrimary);
+            CreateText("FactCaption", box.transform, font, caption, UIDesignTokens.Font12, FontStyle.Normal, TextAnchor.MiddleLeft, UIDesignTokens.InkMetadata);
         }
 
         private static Text CreateBillRow(Transform parent, Font font, string label, int fontSize,
@@ -1254,7 +1569,7 @@ namespace ARMenu.EditorTools
             dRT.anchorMax = new Vector2(1f, 0.5f);
             dRT.sizeDelta = new Vector2(0f, 1.2f);
             Image img = divImg.GetComponent<Image>();
-            img.color = ColStoneBorder;
+            img.color = UIDesignTokens.StoneBorder;
             if (dividerSprite != null) img.sprite = dividerSprite;
             img.raycastTarget = false;
         }

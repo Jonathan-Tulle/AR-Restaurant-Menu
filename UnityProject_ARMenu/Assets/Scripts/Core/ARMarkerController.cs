@@ -27,10 +27,10 @@ namespace ARMenu.Core
         [SerializeField] private bool enableSimulationMode = true;
 
         [Header("Camera Framing Presets")]
-        [SerializeField] private Vector3 homeShowcaseCamPos = new Vector3(-0.11f, 0.20f, -0.34f);
-        [SerializeField] private Vector3 homeShowcaseLookAt = new Vector3(-0.08f, 0.03f, 0f);
-        [SerializeField] private Vector3 arStageCamPos = new Vector3(0.0f, 0.23f, -0.36f);
-        [SerializeField] private Vector3 arStageLookAt = new Vector3(0.0f, 0.03f, 0f);
+        [SerializeField] private Vector3 homeShowcaseCamPos = new Vector3(-0.10f, 0.18f, -0.30f);
+        [SerializeField] private Vector3 homeShowcaseLookAt = new Vector3(-0.07f, 0.03f, 0f);
+        [SerializeField] private Vector3 arStageCamPos = new Vector3(0.0f, 0.21f, -0.34f);
+        [SerializeField] private Vector3 arStageLookAt = new Vector3(0.0f, 0.032f, 0f);
 
         private MenuItemData currentActiveMenu;
         private GameObject currentActiveModel;
@@ -55,6 +55,42 @@ namespace ARMenu.Core
             if (cameraTransform == null && Camera.main != null)
             {
                 cameraTransform = Camera.main.transform;
+            }
+            ApplyWarmStudioLightingAndStageFraming();
+        }
+
+        private void ApplyWarmStudioLightingAndStageFraming()
+        {
+            // Enforce centered stage camera framing so full 22cm plate stays clear of side panels
+            arStageCamPos = new Vector3(0.0f, 0.21f, -0.34f);
+            arStageLookAt = new Vector3(0.0f, 0.032f, 0f);
+
+            // Warm ambient light to soften harsh shadows under the plate
+            RenderSettings.ambientMode = UnityEngine.Rendering.AmbientMode.Flat;
+            RenderSettings.ambientLight = new Color(0.32f, 0.29f, 0.26f, 1f);
+
+            Light[] sceneLights = FindObjectsByType<Light>(FindObjectsSortMode.None);
+            foreach (Light lightItem in sceneLights)
+            {
+                if (lightItem.type != LightType.Directional) continue;
+                if (lightItem.shadows != LightShadows.None)
+                {
+                    lightItem.shadows = LightShadows.Soft;
+                    lightItem.shadowStrength = 0.38f;
+                    lightItem.intensity = 1.30f;
+                    lightItem.color = new Color(1.0f, 0.96f, 0.90f);
+                }
+                else
+                {
+                    lightItem.intensity = 0.50f;
+                    lightItem.color = new Color(0.95f, 0.91f, 0.85f);
+                }
+            }
+
+            // Keep circular tabletop comfortably framed inside open center area between side panels
+            if (tableSurfaceTransform != null)
+            {
+                tableSurfaceTransform.localScale = new Vector3(0.34f, 0.005f, 0.34f);
             }
         }
 
@@ -315,10 +351,8 @@ namespace ARMenu.Core
             if (uiManager != null)
             {
                 uiManager.DisplayMenuInfo(data, has3DModel);
-                string statusMsg = has3DModel
-                    ? $"{data.id} • {data.menuName} (Skala 1:1 Aktif)"
-                    : $"{data.id} • {data.menuName} (Info Menu)";
-                uiManager.SetTrackingStatus(true, statusMsg);
+                string statusMsg = $"{data.id} · {data.menuName}";
+                uiManager.SetTrackingStatus(has3DModel, statusMsg);
             }
 
             if (AudioManager.Instance != null)

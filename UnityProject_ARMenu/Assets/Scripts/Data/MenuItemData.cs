@@ -63,8 +63,21 @@ namespace ARMenu.Data
 
         public string GetAllergensString()
         {
-            if (allergens == AllergenType.None) return "Bebas Alergen Utama";
-            return allergens.ToString().Replace(", ", " • ");
+            var list = GetLocalizedAllergenList();
+            if (list.Count == 0) return "Bebas Alergen Utama";
+            return string.Join(", ", list);
+        }
+
+        public List<string> GetLocalizedAllergenList()
+        {
+            var list = new List<string>();
+            if (allergens == AllergenType.None) return list;
+            if ((allergens & AllergenType.Gluten) != 0) list.Add("Gluten");
+            if ((allergens & AllergenType.Dairy) != 0) list.Add("Susu");
+            if ((allergens & AllergenType.Nuts) != 0) list.Add("Kacang");
+            if ((allergens & AllergenType.Seafood) != 0) list.Add("Seafood");
+            if ((allergens & AllergenType.Eggs) != 0) list.Add("Telur");
+            return list;
         }
     }
 }

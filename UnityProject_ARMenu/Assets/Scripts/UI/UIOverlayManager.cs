@@ -12,8 +12,8 @@ using UnityEngine.InputSystem;
 namespace ARMenu.UI
 {
     /// <summary>
-    /// Pengontrol utama antarmuka dan alur sistem AR Restaurant Menu (Editorial Minimalist Bistro).
-    /// Mengelola Home Dashboard, AR Menu Studio, Cart & Checkout, konfirmasi pesanan, panduan, dan audit lisensi.
+    /// Pengontrol antarmuka AR Restaurant Menu berbasis UIDesignTokens.
+    /// Tidak mengubah logika bisnis; fokus pada layout, styling, dan konsistensi Bahasa Indonesia.
     /// </summary>
     public class UIOverlayManager : MonoBehaviour
     {
@@ -128,38 +128,26 @@ namespace ARMenu.UI
         private int orderCounter = 1;
         private Coroutine toastCoroutine;
         private StudioTabMode currentTab = StudioTabMode.Catalog;
-        private int activeCategoryFilter = -1; // -1 = All, 0 = Main, 1 = Dessert, 2 = Beverage
+        private int activeCategoryFilter = -1; // -1 = Semua, 0 = Hidangan Utama, 1 = Kue & Roti, 2 = Minuman
         private bool lastIsPortrait = false;
         private bool ingredientCalloutsEnabled;
         private Button ingredientCalloutsToggleButton;
-        private Text ingredientCalloutsToggleText;
+        private Image switchTrackImage;
+        private RectTransform switchKnobRect;
+        private GameObject scaleStatusBadgeObj;
+        private Transform allergenChipsRow;
         private GameObject catalogFilterEmptyObj;
 
         private readonly List<GameObject> catalogCardObjects = new List<GameObject>();
         private readonly List<int> catalogCardMenuIndices = new List<int>();
         private readonly List<GameObject> arMarkerObjects = new List<GameObject>();
         private readonly List<GameObject> spawnedCartRows = new List<GameObject>();
-
-        // Verified Warm Editorial Bistro Palette (DESIGN.md - WCAG AA verified)
-        private static readonly Color ColLinenPanel = new Color(0.969f, 0.957f, 0.933f, 0.98f);     // #F7F4EE
-        private static readonly Color ColAlabaster = new Color(0.925f, 0.906f, 0.867f, 1f);         // #ECE7DD
-        private static readonly Color ColSelectedSand = new Color(0.906f, 0.867f, 0.816f, 1f);      // #E7DDD0
-        private static readonly Color ColStoneBorder = new Color(0.541f, 0.506f, 0.459f, 1f);       // #8A8175
-        private static readonly Color ColDarkBar = new Color(0.118f, 0.106f, 0.094f, 0.97f);        // #1E1B18
-        private static readonly Color ColEspressoBtn = new Color(0.173f, 0.153f, 0.137f, 1f);       // #2C2723
-        private static readonly Color ColTerracotta = new Color(0.639f, 0.267f, 0.122f, 1f);        // #A3441F
-        private static readonly Color ColSageOlive = new Color(0.204f, 0.337f, 0.239f, 1f);         // #34563D
-        private static readonly Color ColRustDanger = new Color(0.620f, 0.165f, 0.169f, 1f);        // #9E2A2B
-        private static readonly Color ColInkPrimary = new Color(0.122f, 0.114f, 0.102f, 1f);        // #1F1D1A
-        private static readonly Color ColInkSecondary = new Color(0.341f, 0.322f, 0.290f, 1f);      // #57524A
-        private static readonly Color ColOffWhite = new Color(0.980f, 0.973f, 0.961f, 1f);          // #FAF8F5
-        private static readonly Color ColDarkBarText = new Color(0.969f, 0.957f, 0.933f, 1f);       // #F7F4EE
-        private static readonly Color ColMutedSand = new Color(0.788f, 0.757f, 0.706f, 1f);         // #C9C1B4
+        private readonly List<GameObject> spawnedAllergenChips = new List<GameObject>();
 
         private void Start()
         {
-            ApplyNaturalMinimalistRuntimeTheme();
-            CreateIngredientCalloutsToggle();
+            ApplyTokenStyling();
+            CreateIngredientCalloutsSwitch();
             WireButtonEvents();
 
             if (CartManager.Instance != null)
@@ -293,137 +281,191 @@ namespace ARMenu.UI
         }
 
         /// <summary>
-        /// Menyelaraskan tampilan visual saat runtime ke tema Natural Minimalist Bistro (DESIGN.md),
-        /// termasuk jika scene lama belum di-rebuild ulang melalui ARMenuSceneSetup.
+        /// Menerapkan seluruh token UIDesignTokens saat runtime agar tampilan tetap konsisten
+        /// baik pada scene hasil ARMenuSceneSetup terbaru maupun scene lama.
         /// </summary>
-        private void ApplyNaturalMinimalistRuntimeTheme()
+        private void ApplyTokenStyling()
         {
             if (Camera.main != null)
             {
-                Camera.main.backgroundColor = new Color(0.118f, 0.106f, 0.094f, 1f);
+                Camera.main.backgroundColor = UIDesignTokens.StageBackdrop;
             }
 
-            // Hapus elemen dekoratif slop jika masih ada pada scene lama
-            Transform stageGlow = homeDashboardPanel != null ? homeDashboardPanel.transform.Find("StageAmbientGlow") : null;
-            if (stageGlow != null) stageGlow.gameObject.SetActive(false);
-
-            Transform leftScrim = homeDashboardPanel != null ? homeDashboardPanel.transform.Find("LeftGradientScrim") : null;
-            if (leftScrim != null) leftScrim.gameObject.SetActive(false);
-
+            // Bersihkan elemen dekoratif lama jika masih ada
+            if (homeDashboardPanel != null)
+            {
+                Transform stageGlow = homeDashboardPanel.transform.Find("StageAmbientGlow");
+                if (stageGlow != null) stageGlow.gameObject.SetActive(false);
+                Transform leftScrim = homeDashboardPanel.transform.Find("LeftGradientScrim");
+                if (leftScrim != null) leftScrim.gameObject.SetActive(false);
+            }
             if (homeHubCardRect != null)
             {
                 Transform badgeWrap = homeHubCardRect.Find("BadgeWrap");
                 if (badgeWrap != null) badgeWrap.gameObject.SetActive(false);
             }
 
-            // Hilangkan drop shadow teks dekoratif agar tipografi tajam
             foreach (Shadow sh in GetComponentsInChildren<Shadow>(true))
             {
-                if (!(sh is Outline))
-                {
-                    Destroy(sh);
-                }
+                if (!(sh is Outline)) Destroy(sh);
             }
 
-            // Terapkan focus/hover feedback untuk aksesibilitas keyboard (R-32)
             foreach (Button btn in GetComponentsInChildren<Button>(true))
             {
                 ConfigureButtonStates(btn);
             }
 
-            // Warna permukaan utama ke Warm Linen (#F7F4EE) + border halus
-            ApplyPanelSurface(homeHubCardRect, ColLinenPanel);
-            ApplyPanelSurface(leftStudioPanelRect, ColLinenPanel);
-            ApplyPanelSurface(menuInfoPanel != null ? menuInfoPanel.transform : null, ColLinenPanel);
-            ApplyPanelSurface(menuEmptyPromptPanel != null ? menuEmptyPromptPanel.transform : null, ColLinenPanel);
-            ApplyPanelSurface(stagePendingBanner != null ? stagePendingBanner.transform : null, ColLinenPanel);
+            ApplyPanelSurface(homeHubCardRect, UIDesignTokens.LinenPanel);
+            ApplyPanelSurface(leftStudioPanelRect, UIDesignTokens.LinenPanel);
+            ApplyPanelSurface(menuInfoPanel != null ? menuInfoPanel.transform : null, UIDesignTokens.LinenPanel);
+            ApplyPanelSurface(menuEmptyPromptPanel != null ? menuEmptyPromptPanel.transform : null, UIDesignTokens.LinenPanel);
+            ApplyPanelSurface(stagePendingBanner != null ? stagePendingBanner.transform : null, UIDesignTokens.LinenPanel);
 
-            if (cartDrawerPanel != null) ApplyPanelSurface(cartDrawerPanel.transform.Find("CartCard"), ColLinenPanel);
-            if (orderSuccessPanel != null) ApplyPanelSurface(orderSuccessPanel.transform.Find("OrderSuccessCard"), ColLinenPanel);
-            if (guideModalPanel != null) ApplyPanelSurface(guideModalPanel.transform.Find("GuideCard"), ColLinenPanel);
-            if (creditsModalPanel != null) ApplyPanelSurface(creditsModalPanel.transform.Find("CreditsCard"), ColLinenPanel);
+            if (cartDrawerPanel != null) ApplyPanelSurface(cartDrawerPanel.transform.Find("CartCard"), UIDesignTokens.LinenPanel);
+            if (orderSuccessPanel != null) ApplyPanelSurface(orderSuccessPanel.transform.Find("OrderSuccessCard"), UIDesignTokens.LinenPanel);
+            if (guideModalPanel != null) ApplyPanelSurface(guideModalPanel.transform.Find("GuideCard"), UIDesignTokens.LinenPanel);
+            if (creditsModalPanel != null) ApplyPanelSurface(creditsModalPanel.transform.Find("CreditsCard"), UIDesignTokens.LinenPanel);
 
-            // TopBar & Stage Controls Bar pada permukaan hangat gelap (#1E1B18)
+            // Navbar & Scale 1:1 separate badge
             if (arViewportHudPanel != null)
             {
                 Transform topBar = arViewportHudPanel.transform.Find("TopBar");
                 if (topBar != null)
                 {
                     Image topImg = topBar.GetComponent<Image>();
-                    if (topImg != null) topImg.color = ColDarkBar;
+                    if (topImg != null) topImg.color = UIDesignTokens.DarkBar;
                     Transform tabsWrap = topBar.Find("ModeTabsWrap");
-                    if (tabsWrap != null)
+                    if (tabsWrap != null && tabsWrap.GetComponent<Image>() != null)
                     {
-                        Image tabsImg = tabsWrap.GetComponent<Image>();
-                        if (tabsImg != null) tabsImg.color = ColEspressoBtn;
+                        tabsWrap.GetComponent<Image>().color = UIDesignTokens.DarkControl;
                     }
                     Transform statusPill = topBar.Find("StatusPill");
                     if (statusPill != null)
                     {
-                        Image stImg = statusPill.GetComponent<Image>();
-                        if (stImg != null) stImg.color = new Color(0.173f, 0.153f, 0.137f, 0.90f);
+                        if (statusPill.GetComponent<Image>() != null) statusPill.GetComponent<Image>().color = UIDesignTokens.DarkControl;
+                        Transform existingScaleBadge = statusPill.Find("ScaleStatusBadge");
+                        if (existingScaleBadge != null) scaleStatusBadgeObj = existingScaleBadge.gameObject;
                     }
                 }
             }
 
-            if (trackingStatusText != null) trackingStatusText.color = ColDarkBarText;
+            if (trackingStatusText != null)
+            {
+                trackingStatusText.color = UIDesignTokens.OffWhite;
+                trackingStatusText.fontSize = UIDesignTokens.Font14;
+                trackingStatusText.horizontalOverflow = HorizontalWrapMode.Overflow;
+                trackingStatusText.verticalOverflow = VerticalWrapMode.Truncate;
+            }
+
+            // Konsistensi label kategori Bahasa Indonesia + tinggi tetap 40px
+            StyleFilterChipLabel(filterAllButton, "Semua");
+            StyleFilterChipLabel(filterMainButton, "Hidangan Utama");
+            StyleFilterChipLabel(filterDessertButton, "Kue & Roti");
+            StyleFilterChipLabel(filterDrinkButton, "Minuman");
+
+            // Pastikan container tab tidak stretch vertikal
+            if (filterAllButton != null && filterAllButton.transform.parent != null)
+            {
+                Transform filterRow = filterAllButton.transform.parent;
+                LayoutElement rowLE = filterRow.GetComponent<LayoutElement>();
+                if (rowLE != null)
+                {
+                    rowLE.preferredHeight = UIDesignTokens.CategoryChipHeight;
+                    rowLE.minHeight = UIDesignTokens.CategoryChipHeight;
+                    rowLE.flexibleHeight = 0f;
+                }
+            }
+
             if (stageControlsBar != null)
             {
                 Image barImg = stageControlsBar.GetComponent<Image>();
-                if (barImg != null) barImg.color = ColDarkBar;
+                if (barImg != null) barImg.color = UIDesignTokens.DarkBar;
                 Text hintTxt = stageControlsBar.transform.Find("GestureHintText")?.GetComponent<Text>();
-                if (hintTxt != null) hintTxt.color = ColMutedSand;
+                if (hintTxt != null)
+                {
+                    hintTxt.color = UIDesignTokens.MutedSand;
+                    hintTxt.fontSize = UIDesignTokens.Font12;
+                }
             }
 
-            // Tombol utama dengan 1 aksen Terracotta (#A3441F), tombol sekunder Espresso/Alabaster
-            StyleButton(startCatalogFromHomeButton, ColTerracotta, ColOffWhite, "Lihat Katalog Menu");
-            StyleButton(startARScanFromHomeButton, ColEspressoBtn, ColOffWhite, "Pindai Kartu AR");
-            StyleButton(openGuideFromHomeButton, ColAlabaster, ColInkPrimary, "Panduan");
-            StyleButton(openCreditsFromHomeButton, ColAlabaster, ColInkPrimary, "Lisensi Aset");
+            // Tombol utama & sekunder menggunakan token
+            StyleButton(startCatalogFromHomeButton, UIDesignTokens.AccentActive, UIDesignTokens.OffWhite, "Lihat Katalog Menu");
+            StyleButton(startARScanFromHomeButton, UIDesignTokens.DarkControl, UIDesignTokens.OffWhite, "Pindai Kartu AR");
+            StyleButton(openGuideFromHomeButton, UIDesignTokens.ChipInactiveBg, UIDesignTokens.ChipInactiveText, "Panduan");
+            StyleButton(openCreditsFromHomeButton, UIDesignTokens.ChipInactiveBg, UIDesignTokens.ChipInactiveText, "Tentang");
 
-            StyleButton(backToHomeButton, ColEspressoBtn, ColOffWhite, "Beranda");
-            StyleButton(openCartButton, ColTerracotta, ColOffWhite, null);
-            StyleButton(addToCartButton, ColTerracotta, ColOffWhite, "Tambah ke Pesanan");
-            StyleButton(checkoutButton, ColTerracotta, ColOffWhite, "Kirim Pesanan");
-            StyleButton(finishOrderButton, ColTerracotta, ColOffWhite, "Kembali ke Beranda");
-            StyleButton(continueBrowseButton, ColAlabaster, ColInkPrimary, "Kembali ke Katalog");
-            StyleButton(closeCartButton, ColAlabaster, ColInkPrimary, "Tutup");
-            StyleButton(closeGuideButton, ColEspressoBtn, ColOffWhite, "Tutup Panduan");
-            StyleButton(closeCreditsButton, ColEspressoBtn, ColOffWhite, "Tutup");
-            StyleButton(clearStageButton, ColAlabaster, ColInkPrimary, "Kosongkan Meja");
-            StyleButton(reset1To1Button, ColEspressoBtn, ColOffWhite, "Skala 1:1");
-            StyleButton(stageClearPreviewButton, ColEspressoBtn, ColOffWhite, "Tutup 3D");
-            StyleButton(closeMenuCardButton, ColAlabaster, ColInkPrimary, "X");
-            StyleButton(qtyMinusButton, ColAlabaster, ColInkPrimary, "-");
-            StyleButton(qtyPlusButton, ColAlabaster, ColInkPrimary, "+");
-            StyleButton(tableMinusButton, ColAlabaster, ColInkPrimary, "-");
-            StyleButton(tablePlusButton, ColAlabaster, ColInkPrimary, "+");
+            StyleButton(backToHomeButton, UIDesignTokens.DarkControl, UIDesignTokens.OffWhite, "Beranda");
+            StyleButton(openCartButton, UIDesignTokens.AccentActive, UIDesignTokens.OffWhite, null);
+            StyleButton(addToCartButton, UIDesignTokens.AccentActive, UIDesignTokens.OffWhite, "Tambah ke Pesanan");
+            StyleButton(checkoutButton, UIDesignTokens.AccentActive, UIDesignTokens.OffWhite, "Kirim Pesanan");
+            StyleButton(finishOrderButton, UIDesignTokens.AccentActive, UIDesignTokens.OffWhite, "Kembali ke Beranda");
+            StyleButton(continueBrowseButton, UIDesignTokens.ChipInactiveBg, UIDesignTokens.ChipInactiveText, "Kembali ke Katalog");
+            StyleButton(closeCartButton, UIDesignTokens.ChipInactiveBg, UIDesignTokens.ChipInactiveText, "Tutup");
+            StyleButton(closeGuideButton, UIDesignTokens.DarkControl, UIDesignTokens.OffWhite, "Tutup Panduan");
+            StyleButton(closeCreditsButton, UIDesignTokens.DarkControl, UIDesignTokens.OffWhite, "Tutup");
+            StyleButton(clearStageButton, UIDesignTokens.ChipInactiveBg, UIDesignTokens.ChipInactiveText, "Kosongkan Meja");
+            StyleButton(reset1To1Button, UIDesignTokens.DarkControl, UIDesignTokens.OffWhite, "Skala 1:1");
+            StyleButton(qtyMinusButton, UIDesignTokens.ChipInactiveBg, UIDesignTokens.InkPrimary, "-");
+            StyleButton(qtyPlusButton, UIDesignTokens.ChipInactiveBg, UIDesignTokens.InkPrimary, "+");
+            StyleButton(tableMinusButton, UIDesignTokens.ChipInactiveBg, UIDesignTokens.InkPrimary, "-");
+            StyleButton(tablePlusButton, UIDesignTokens.ChipInactiveBg, UIDesignTokens.InkPrimary, "+");
 
-            // Pastikan seluruh teks di panel Linen kontras tinggi (InkPrimary / InkSecondary)
-            ApplyInkColor(menuTitleText, ColInkPrimary);
-            ApplyInkColor(menuPriceText, ColTerracotta);
-            ApplyInkColor(menuDescriptionText, ColInkSecondary);
-            ApplyInkColor(menuCaloriesText, ColSageOlive);
-            ApplyInkColor(menuSpiceText, ColInkPrimary);
-            ApplyInkColor(menuAllergenText, ColInkPrimary);
-            ApplyInkColor(assetCreatorText, ColInkSecondary);
-            ApplyInkColor(selectedQtyText, ColInkPrimary);
-            ApplyInkColor(orderLinePreviewText, ColTerracotta);
-            ApplyInkColor(tableNumberText, ColInkPrimary);
-            ApplyInkColor(cartSubtotalText, ColInkPrimary);
-            ApplyInkColor(cartTaxText, ColInkSecondary);
-            ApplyInkColor(cartServiceFeeText, ColInkSecondary);
-            ApplyInkColor(cartGrandTotalText, ColTerracotta);
-            ApplyInkColor(orderReceiptSummaryText, ColInkPrimary);
-            ApplyInkColor(complianceAuditText, ColInkPrimary);
-            ApplyInkColor(stagePendingTitleText, ColInkPrimary);
-            ApplyInkColor(stagePendingBodyText, ColInkSecondary);
+            // Detail panel token styling
+            ApplyInkColor(menuTitleText, UIDesignTokens.InkPrimary);
+            ApplyInkColor(menuPriceText, UIDesignTokens.AccentActive);
+            ApplyInkColor(menuDescriptionText, UIDesignTokens.ChipInactiveText);
+            ApplyInkColor(menuCaloriesText, UIDesignTokens.InkPrimary);
+            ApplyInkColor(menuSpiceText, UIDesignTokens.InkPrimary);
+            ApplyInkColor(assetCreatorText, UIDesignTokens.InkMetadata);
+            if (assetCreatorText != null) assetCreatorText.fontSize = UIDesignTokens.Font11;
+            ApplyInkColor(selectedQtyText, UIDesignTokens.InkPrimary);
+            // Subtotal dark ink 14px (bukan oranye agar tidak bersaing dengan harga utama)
+            ApplyInkColor(orderLinePreviewText, UIDesignTokens.InkPrimary);
+            if (orderLinePreviewText != null)
+            {
+                orderLinePreviewText.fontSize = UIDesignTokens.Font14;
+                orderLinePreviewText.fontStyle = FontStyle.Normal;
+            }
+            ApplyInkColor(tableNumberText, UIDesignTokens.InkPrimary);
+            ApplyInkColor(cartSubtotalText, UIDesignTokens.InkPrimary);
+            ApplyInkColor(cartTaxText, UIDesignTokens.InkMetadata);
+            ApplyInkColor(cartServiceFeeText, UIDesignTokens.InkMetadata);
+            ApplyInkColor(cartGrandTotalText, UIDesignTokens.AccentActive);
+            ApplyInkColor(orderReceiptSummaryText, UIDesignTokens.InkPrimary);
+            ApplyInkColor(complianceAuditText, UIDesignTokens.InkPrimary);
+            ApplyInkColor(stagePendingTitleText, UIDesignTokens.InkPrimary);
+            ApplyInkColor(stagePendingBodyText, UIDesignTokens.InkMetadata);
+
+            // Cari container chip alergen pada panel detail
+            if (menuInfoPanel != null)
+            {
+                Transform foundChips = menuInfoPanel.transform.Find("DetailBodyScroll/Viewport/DetailBodyContent/AllergenSection/AllergenChipsRow");
+                if (foundChips != null) allergenChipsRow = foundChips;
+            }
 
             if (toastBanner != null)
             {
                 Image tImg = toastBanner.GetComponent<Image>();
-                if (tImg != null) tImg.color = ColSageOlive;
-                ApplyInkColor(toastMessageText, ColOffWhite);
+                if (tImg != null) tImg.color = UIDesignTokens.SageReady;
+                ApplyInkColor(toastMessageText, UIDesignTokens.OffWhite);
+            }
+        }
+
+        private void StyleFilterChipLabel(Button btn, string label)
+        {
+            if (btn == null) return;
+            Text t = btn.GetComponentInChildren<Text>(true);
+            if (t != null)
+            {
+                t.text = label;
+                t.fontSize = UIDesignTokens.Font12;
+            }
+            LayoutElement le = btn.GetComponent<LayoutElement>();
+            if (le != null)
+            {
+                le.preferredHeight = UIDesignTokens.CategoryChipHeight;
+                le.minHeight = UIDesignTokens.CategoryChipHeight;
+                le.flexibleHeight = 0f;
             }
         }
 
@@ -505,7 +547,7 @@ namespace ARMenu.UI
                 else
                 {
                     HideMenuInfo();
-                    SetTrackingStatus(false, "Mode Scan AR: Arahkan kamera ke kartu atau pilih kode MKR-01 s/d MKR-10");
+                    SetTrackingStatus(false, "Mode Pindai AR: Pilih kode MKR-01 s/d MKR-10");
                 }
             }
 
@@ -518,8 +560,8 @@ namespace ARMenu.UI
             if (catalogModeGroup != null) catalogModeGroup.SetActive(mode == StudioTabMode.Catalog);
             if (arScanModeGroup != null) arScanModeGroup.SetActive(mode == StudioTabMode.ARMarkerScan);
 
-            UpdateButtonTint(tabCatalogButton, mode == StudioTabMode.Catalog ? ColTerracotta : ColEspressoBtn, ColOffWhite);
-            UpdateButtonTint(tabARScanButton, mode == StudioTabMode.ARMarkerScan ? ColTerracotta : ColEspressoBtn, ColOffWhite);
+            UpdateButtonTint(tabCatalogButton, mode == StudioTabMode.Catalog ? UIDesignTokens.AccentActive : UIDesignTokens.DarkControl, UIDesignTokens.OffWhite);
+            UpdateButtonTint(tabARScanButton, mode == StudioTabMode.ARMarkerScan ? UIDesignTokens.AccentActive : UIDesignTokens.DarkControl, UIDesignTokens.OffWhite);
         }
 
         // ===================== CATALOG & AR SCANNER LISTS =====================
@@ -544,9 +586,9 @@ namespace ARMenu.UI
                 catalogCardObjects.Add(card);
                 catalogCardMenuIndices.Add(i);
 
-                Text nameTxt = card.transform.Find("ItemTitle")?.GetComponent<Text>();
-                Text priceTxt = card.transform.Find("ItemPrice")?.GetComponent<Text>();
-                Text metaTxt = card.transform.Find("ItemMeta")?.GetComponent<Text>();
+                Text nameTxt = FindNestedText(card.transform, "TextCol/ItemTitle", "ItemTitle");
+                Text priceTxt = FindNestedText(card.transform, "TextCol/ItemPrice", "ItemPrice");
+                Text metaTxt = FindNestedText(card.transform, "TextCol/ItemMeta", "ItemMeta");
                 Image iconImg = card.transform.Find("IconWrap/CategoryIcon")?.GetComponent<Image>();
                 Image iconBgImg = card.transform.Find("IconWrap")?.GetComponent<Image>();
                 Image statusBadgeImg = card.transform.Find("StatusBadge")?.GetComponent<Image>();
@@ -554,28 +596,50 @@ namespace ARMenu.UI
 
                 bool hasModel = ARMarkerController.Instance != null && ARMarkerController.Instance.HasModelForIndex(i);
 
-                if (nameTxt != null) { nameTxt.text = item.menuName; nameTxt.color = ColInkPrimary; }
-                if (priceTxt != null) { priceTxt.text = item.GetFormattedPrice(); priceTxt.color = ColTerracotta; }
-                if (metaTxt != null) { metaTxt.text = $"{item.id} · {item.calories} kcal · {GetShortCategoryLabel(item.category)}"; metaTxt.color = ColInkSecondary; }
+                if (nameTxt != null)
+                {
+                    nameTxt.text = TruncateWithEllipsis(item.menuName, 24);
+                    nameTxt.fontSize = UIDesignTokens.Font16;
+                    nameTxt.color = UIDesignTokens.InkPrimary;
+                }
+                if (priceTxt != null)
+                {
+                    priceTxt.text = item.GetFormattedPrice();
+                    priceTxt.fontSize = UIDesignTokens.Font14;
+                    priceTxt.color = UIDesignTokens.AccentActive;
+                }
+                if (metaTxt != null)
+                {
+                    metaTxt.text = $"{item.id} · {item.calories} kkal";
+                    metaTxt.fontSize = UIDesignTokens.Font12;
+                    metaTxt.color = UIDesignTokens.InkMetadata;
+                }
 
                 if (iconImg != null)
                 {
                     iconImg.sprite = GetCategorySprite(item.category);
-                    iconImg.color = ColInkPrimary;
+                    iconImg.color = UIDesignTokens.InkPrimary;
                 }
                 if (iconBgImg != null)
                 {
-                    iconBgImg.color = ColSelectedSand;
+                    iconBgImg.color = UIDesignTokens.SelectedSand;
                 }
 
                 if (statusBadgeImg != null)
                 {
-                    statusBadgeImg.color = hasModel ? ColSageOlive : ColEspressoBtn;
+                    statusBadgeImg.color = hasModel ? UIDesignTokens.SageReady : UIDesignTokens.DarkControl;
+                    LayoutElement bLE = statusBadgeImg.GetComponent<LayoutElement>();
+                    if (bLE != null)
+                    {
+                        bLE.preferredWidth = UIDesignTokens.Badge3DWidth;
+                        bLE.minWidth = UIDesignTokens.Badge3DWidth;
+                    }
                 }
                 if (statusBadgeTxt != null)
                 {
-                    statusBadgeTxt.text = hasModel ? "3D 1:1" : "Info";
-                    statusBadgeTxt.color = ColOffWhite;
+                    statusBadgeTxt.text = hasModel ? "3D" : "Info";
+                    statusBadgeTxt.fontSize = UIDesignTokens.Font12;
+                    statusBadgeTxt.color = UIDesignTokens.OffWhite;
                 }
 
                 int capturedIdx = i;
@@ -591,6 +655,12 @@ namespace ARMenu.UI
             SetCategoryFilter(-1);
         }
 
+        private Text FindNestedText(Transform root, string primaryPath, string fallbackPath)
+        {
+            Transform t = root.Find(primaryPath) ?? root.Find(fallbackPath);
+            return t != null ? t.GetComponent<Text>() : null;
+        }
+
         private void EnsureCatalogFilterEmptyState()
         {
             if (catalogItemsContainer == null || catalogFilterEmptyObj != null) return;
@@ -599,9 +669,9 @@ namespace ARMenu.UI
             catalogFilterEmptyObj.GetComponent<LayoutElement>().preferredHeight = 72f;
             Text emptyNotice = catalogFilterEmptyObj.GetComponent<Text>();
             emptyNotice.font = Resources.GetBuiltinResource<Font>("LegacyRuntime.ttf");
-            emptyNotice.fontSize = 14;
+            emptyNotice.fontSize = UIDesignTokens.Font14;
             emptyNotice.alignment = TextAnchor.MiddleCenter;
-            emptyNotice.color = ColInkSecondary;
+            emptyNotice.color = UIDesignTokens.InkMetadata;
             emptyNotice.text = "Belum ada hidangan di kategori ini.\nPilih filter 'Semua' untuk melihat seluruh menu.";
             catalogFilterEmptyObj.SetActive(false);
         }
@@ -630,13 +700,13 @@ namespace ARMenu.UI
                 Text subTxt = row.transform.Find("MarkerTargetHint")?.GetComponent<Text>();
 
                 bool hasModel = ARMarkerController.Instance != null && ARMarkerController.Instance.HasModelForIndex(i);
-                if (codeBg != null) codeBg.color = ColEspressoBtn;
-                if (codeTxt != null) { codeTxt.text = item.id; codeTxt.color = ColOffWhite; }
-                if (labelTxt != null) { labelTxt.text = item.menuName; labelTxt.color = ColInkPrimary; }
+                if (codeBg != null) codeBg.color = UIDesignTokens.DarkControl;
+                if (codeTxt != null) { codeTxt.text = item.id; codeTxt.color = UIDesignTokens.OffWhite; }
+                if (labelTxt != null) { labelTxt.text = TruncateWithEllipsis(item.menuName, 26); labelTxt.color = UIDesignTokens.InkPrimary; }
                 if (subTxt != null)
                 {
                     subTxt.text = hasModel ? $"{item.markerTargetName} · 3D Siap" : $"{item.markerTargetName} · Info Menu";
-                    subTxt.color = ColInkSecondary;
+                    subTxt.color = UIDesignTokens.InkMetadata;
                 }
 
                 int capturedIdx = i;
@@ -652,10 +722,11 @@ namespace ARMenu.UI
         private void SetCategoryFilter(int categoryIndex)
         {
             activeCategoryFilter = categoryIndex;
-            UpdateButtonTint(filterAllButton, categoryIndex == -1 ? ColEspressoBtn : ColAlabaster, categoryIndex == -1 ? ColOffWhite : ColInkPrimary);
-            UpdateButtonTint(filterMainButton, categoryIndex == 0 ? ColEspressoBtn : ColAlabaster, categoryIndex == 0 ? ColOffWhite : ColInkPrimary);
-            UpdateButtonTint(filterDessertButton, categoryIndex == 1 ? ColEspressoBtn : ColAlabaster, categoryIndex == 1 ? ColOffWhite : ColInkPrimary);
-            UpdateButtonTint(filterDrinkButton, categoryIndex == 2 ? ColEspressoBtn : ColAlabaster, categoryIndex == 2 ? ColOffWhite : ColInkPrimary);
+            // Warna aktif SAMA dengan navbar aktif (#A8451F) + teks putih; nonaktif #E9E4DA + teks #3A3530
+            UpdateButtonTint(filterAllButton, categoryIndex == -1 ? UIDesignTokens.AccentActive : UIDesignTokens.ChipInactiveBg, categoryIndex == -1 ? UIDesignTokens.OffWhite : UIDesignTokens.ChipInactiveText);
+            UpdateButtonTint(filterMainButton, categoryIndex == 0 ? UIDesignTokens.AccentActive : UIDesignTokens.ChipInactiveBg, categoryIndex == 0 ? UIDesignTokens.OffWhite : UIDesignTokens.ChipInactiveText);
+            UpdateButtonTint(filterDessertButton, categoryIndex == 1 ? UIDesignTokens.AccentActive : UIDesignTokens.ChipInactiveBg, categoryIndex == 1 ? UIDesignTokens.OffWhite : UIDesignTokens.ChipInactiveText);
+            UpdateButtonTint(filterDrinkButton, categoryIndex == 2 ? UIDesignTokens.AccentActive : UIDesignTokens.ChipInactiveBg, categoryIndex == 2 ? UIDesignTokens.OffWhite : UIDesignTokens.ChipInactiveText);
 
             if (MenuDatabase.Instance == null) return;
             var menus = MenuDatabase.Instance.AllMenus;
@@ -682,7 +753,7 @@ namespace ARMenu.UI
                 Image bg = catalogCardObjects[i]?.GetComponent<Image>();
                 if (bg != null)
                 {
-                    bg.color = (catalogCardMenuIndices[i] == activeIndex) ? ColSelectedSand : ColAlabaster;
+                    bg.color = (catalogCardMenuIndices[i] == activeIndex) ? UIDesignTokens.SelectedSand : UIDesignTokens.AlabasterSurface;
                 }
             }
 
@@ -691,7 +762,7 @@ namespace ARMenu.UI
                 Image bg = arMarkerObjects[i]?.GetComponent<Image>();
                 if (bg != null)
                 {
-                    bg.color = (i == activeIndex) ? ColSelectedSand : ColAlabaster;
+                    bg.color = (i == activeIndex) ? UIDesignTokens.SelectedSand : UIDesignTokens.AlabasterSurface;
                 }
             }
         }
@@ -727,37 +798,41 @@ namespace ARMenu.UI
                 HighlightSelectedMenu(idx);
             }
 
+            // Header breadcrumb: "Hidangan Utama · MKR-01" (28px, bukan kotak besar)
             if (menuCategoryBadgeText != null)
             {
-                menuCategoryBadgeText.text = GetShortCategoryLabel(menu.category);
-                menuCategoryBadgeText.color = ColInkPrimary;
-                if (menuCategoryBadgeText.transform.parent != null)
-                {
-                    Image badgeBg = menuCategoryBadgeText.transform.parent.GetComponent<Image>();
-                    if (badgeBg != null) badgeBg.color = ColAlabaster;
-                }
+                menuCategoryBadgeText.text = $"{GetShortCategoryLabel(menu.category)} · {menu.id}";
+                menuCategoryBadgeText.color = UIDesignTokens.InkMetadata;
+                menuCategoryBadgeText.fontSize = UIDesignTokens.Font12;
             }
             if (menuCodeBadgeText != null)
             {
                 menuCodeBadgeText.text = menu.id;
-                menuCodeBadgeText.color = ColOffWhite;
-                if (menuCodeBadgeText.transform.parent != null)
-                {
-                    Image codeBg = menuCodeBadgeText.transform.parent.GetComponent<Image>();
-                    if (codeBg != null) codeBg.color = ColEspressoBtn;
-                }
             }
             if (menuTitleText != null) menuTitleText.text = menu.menuName;
             if (menuPriceText != null) menuPriceText.text = menu.GetFormattedPrice();
             if (menuDescriptionText != null) menuDescriptionText.text = menu.description;
 
-            if (menuCaloriesText != null) menuCaloriesText.text = $"{menu.calories} kcal";
+            if (menuCaloriesText != null) menuCaloriesText.text = $"{menu.calories} kkal";
             if (menuSpiceText != null)
             {
-                menuSpiceText.text = menu.spicyLevel == 0 ? "Tidak Pedas" : $"Pedas Lv.{menu.spicyLevel}/3";
+                menuSpiceText.text = menu.spicyLevel == 0 ? "Tidak Pedas" : $"Level {menu.spicyLevel}/3";
             }
-            if (menuAllergenText != null) menuAllergenText.text = $"Alergen: {menu.GetAllergensString()}";
-            if (assetCreatorText != null) assetCreatorText.text = $"Model 3D: {menu.creatorName} ({menu.licenseType})";
+
+            // Alergen chips berwarna lembut
+            RebuildAllergenChips(menu);
+            if (menuAllergenText != null)
+            {
+                menuAllergenText.text = $"Alergen: {menu.GetAllergensString()}";
+            }
+
+            // Kredit model 3D satu baris 11px, #6B6258, tanpa tanda kurung bertumpuk & tanpa "100% Karya Asli Tim"
+            if (assetCreatorText != null)
+            {
+                assetCreatorText.text = FormatCleanCreatorCredit(menu.creatorName);
+                assetCreatorText.fontSize = UIDesignTokens.Font11;
+                assetCreatorText.color = UIDesignTokens.InkMetadata;
+            }
 
             if (modelStatusNoticeText != null)
             {
@@ -767,6 +842,77 @@ namespace ARMenu.UI
                     modelStatusNoticeText.text = "Catatan: Slot model 3D menu ini menunggu file model tim.";
                 }
             }
+        }
+
+        private void RebuildAllergenChips(MenuItemData menu)
+        {
+            foreach (GameObject chip in spawnedAllergenChips)
+            {
+                if (chip != null) Destroy(chip);
+            }
+            spawnedAllergenChips.Clear();
+
+            if (allergenChipsRow == null || menu == null) return;
+
+            Font uiFont = Resources.GetBuiltinResource<Font>("LegacyRuntime.ttf");
+            List<string> allergens = menu.GetLocalizedAllergenList();
+            if (allergens.Count == 0)
+            {
+                CreateAllergenChip("Bebas Alergen", UIDesignTokens.AllergenSafeBg, UIDesignTokens.AllergenSafeText, uiFont);
+            }
+            else
+            {
+                foreach (string allergenName in allergens)
+                {
+                    CreateAllergenChip(allergenName, UIDesignTokens.AllergenChipBg, UIDesignTokens.AllergenChipText, uiFont);
+                }
+            }
+        }
+
+        private void CreateAllergenChip(string label, Color bgColor, Color textColor, Font font)
+        {
+            GameObject chipObj = new GameObject($"AllergenChip_{label}", typeof(RectTransform), typeof(Image), typeof(HorizontalLayoutGroup), typeof(LayoutElement));
+            chipObj.transform.SetParent(allergenChipsRow, false);
+            spawnedAllergenChips.Add(chipObj);
+
+            Image bg = chipObj.GetComponent<Image>();
+            bg.color = bgColor;
+            bg.raycastTarget = false;
+
+            HorizontalLayoutGroup hlg = chipObj.GetComponent<HorizontalLayoutGroup>();
+            hlg.padding = new RectOffset(10, 10, 4, 4);
+            hlg.childAlignment = TextAnchor.MiddleCenter;
+            hlg.childControlWidth = true;
+            hlg.childControlHeight = true;
+            hlg.childForceExpandWidth = false;
+            hlg.childForceExpandHeight = false;
+
+            LayoutElement le = chipObj.GetComponent<LayoutElement>();
+            le.preferredHeight = 26f;
+
+            GameObject lblObj = new GameObject("Label", typeof(RectTransform), typeof(Text));
+            lblObj.transform.SetParent(chipObj.transform, false);
+            Text txt = lblObj.GetComponent<Text>();
+            txt.font = font;
+            txt.text = label;
+            txt.fontSize = UIDesignTokens.Font12;
+            txt.fontStyle = FontStyle.Bold;
+            txt.color = textColor;
+            txt.alignment = TextAnchor.MiddleCenter;
+            txt.horizontalOverflow = HorizontalWrapMode.Overflow;
+            txt.raycastTarget = false;
+        }
+
+        private string FormatCleanCreatorCredit(string rawCreator)
+        {
+            if (string.IsNullOrWhiteSpace(rawCreator)) return "Model 3D: Tim · 3D Modeler";
+            string cleaned = rawCreator
+                .Replace("Anggota ", "")
+                .Replace("(", "· ")
+                .Replace(")", "")
+                .Replace("  ", " ")
+                .Trim();
+            return $"Model 3D: {cleaned}";
         }
 
         public void HideMenuInfo()
@@ -782,7 +928,20 @@ namespace ARMenu.UI
 
         public void SetTrackingStatus(bool isTracking, string message)
         {
-            if (trackingStatusText != null) trackingStatusText.text = message;
+            if (trackingStatusText != null)
+            {
+                trackingStatusText.text = TruncateWithEllipsis(message, 40);
+            }
+            if (scaleStatusBadgeObj != null)
+            {
+                scaleStatusBadgeObj.SetActive(isTracking);
+            }
+        }
+
+        private static string TruncateWithEllipsis(string value, int maxChars)
+        {
+            if (string.IsNullOrEmpty(value) || value.Length <= maxChars) return value;
+            return value.Substring(0, maxChars - 3).TrimEnd() + "...";
         }
 
         private void OnCloseMenuCardClicked()
@@ -808,10 +967,22 @@ namespace ARMenu.UI
         private void UpdatePendingQtyUI()
         {
             if (selectedQtyText != null) selectedQtyText.text = pendingQuantity.ToString();
-            if (orderLinePreviewText != null && displayedMenu != null && CartManager.Instance != null)
+            if (displayedMenu != null && CartManager.Instance != null)
             {
                 double linePrice = displayedMenu.price * pendingQuantity;
-                orderLinePreviewText.text = $"Subtotal: {CartManager.Instance.GetFormattedCurrency(linePrice)}";
+                string formatted = CartManager.Instance.GetFormattedCurrency(linePrice);
+                if (orderLinePreviewText != null)
+                {
+                    orderLinePreviewText.text = $"Subtotal: {formatted}";
+                }
+                if (addToCartButton != null)
+                {
+                    Text ctaLabel = addToCartButton.GetComponentInChildren<Text>(true);
+                    if (ctaLabel != null)
+                    {
+                        ctaLabel.text = $"Tambah ke Pesanan · {formatted}";
+                    }
+                }
             }
         }
 
@@ -837,15 +1008,19 @@ namespace ARMenu.UI
             ShowToast("Rotasi dan ukuran 3D dikembalikan ke skala 1:1");
         }
 
-        private void CreateIngredientCalloutsToggle()
+        // ===================== 3D INGREDIENT CALLOUTS SWITCH =====================
+
+        private void CreateIngredientCalloutsSwitch()
         {
             if (stageControlsBar == null) return;
 
-            Transform existing = stageControlsBar.transform.Find("IngredientCalloutsToggleButton");
+            Transform buttonsGroup = stageControlsBar.transform.Find("StageButtonsGroup") ?? stageControlsBar.transform;
+            Transform existing = buttonsGroup.Find("IngredientCalloutsToggleButton");
             if (existing != null)
             {
                 ingredientCalloutsToggleButton = existing.GetComponent<Button>();
-                ingredientCalloutsToggleText = existing.GetComponentInChildren<Text>();
+                switchTrackImage = existing.Find("SwitchTrack")?.GetComponent<Image>();
+                switchKnobRect = existing.Find("SwitchTrack/SwitchKnob")?.GetComponent<RectTransform>();
                 if (ingredientCalloutsToggleButton != null)
                 {
                     ingredientCalloutsToggleButton.onClick.RemoveListener(ToggleIngredientCallouts);
@@ -856,29 +1031,28 @@ namespace ARMenu.UI
                 return;
             }
 
-            HorizontalLayoutGroup stageLayout = stageControlsBar.GetComponent<HorizontalLayoutGroup>();
-            if (stageLayout != null)
-            {
-                stageLayout.padding = new RectOffset(14, 10, 6, 6);
-                stageLayout.spacing = 8f;
-            }
-
             GameObject buttonObject = new GameObject(
                 "IngredientCalloutsToggleButton",
                 typeof(RectTransform),
                 typeof(Image),
                 typeof(Button),
-                typeof(Outline),
+                typeof(HorizontalLayoutGroup),
                 typeof(LayoutElement));
-            buttonObject.transform.SetParent(stageControlsBar.transform, false);
+            buttonObject.transform.SetParent(buttonsGroup, false);
+            buttonObject.transform.SetAsFirstSibling();
 
             Image background = buttonObject.GetComponent<Image>();
-            background.color = ColEspressoBtn;
+            background.color = UIDesignTokens.DarkControl;
             background.raycastTarget = true;
 
-            Outline outline = buttonObject.GetComponent<Outline>();
-            outline.effectColor = ColStoneBorder;
-            outline.effectDistance = new Vector2(1f, -1f);
+            HorizontalLayoutGroup hlg = buttonObject.GetComponent<HorizontalLayoutGroup>();
+            hlg.padding = new RectOffset(10, 10, 0, 0);
+            hlg.spacing = UIDesignTokens.Space8;
+            hlg.childAlignment = TextAnchor.MiddleCenter;
+            hlg.childControlWidth = true;
+            hlg.childControlHeight = true;
+            hlg.childForceExpandWidth = false;
+            hlg.childForceExpandHeight = false;
 
             ingredientCalloutsToggleButton = buttonObject.GetComponent<Button>();
             ingredientCalloutsToggleButton.targetGraphic = background;
@@ -886,27 +1060,47 @@ namespace ARMenu.UI
             ingredientCalloutsToggleButton.onClick.AddListener(ToggleIngredientCallouts);
 
             LayoutElement layout = buttonObject.GetComponent<LayoutElement>();
-            layout.preferredWidth = 148f;
-            layout.minWidth = 132f;
-            layout.preferredHeight = 44f;
-            layout.minHeight = 44f;
+            layout.preferredWidth = 142f;
+            layout.minWidth = 136f;
+            layout.preferredHeight = UIDesignTokens.ControlButtonHeight;
+            layout.minHeight = UIDesignTokens.ControlButtonHeight;
 
-            GameObject labelObject = new GameObject("Label", typeof(RectTransform), typeof(Text));
+            // Visual On/Off Switch Track + Knob
+            GameObject trackObj = new GameObject("SwitchTrack", typeof(RectTransform), typeof(Image), typeof(LayoutElement));
+            trackObj.transform.SetParent(buttonObject.transform, false);
+            switchTrackImage = trackObj.GetComponent<Image>();
+            switchTrackImage.color = UIDesignTokens.SwitchOffTrack;
+            switchTrackImage.raycastTarget = false;
+            LayoutElement trackLE = trackObj.GetComponent<LayoutElement>();
+            trackLE.preferredWidth = 34f;
+            trackLE.minWidth = 34f;
+            trackLE.preferredHeight = 18f;
+            trackLE.minHeight = 18f;
+
+            GameObject knobObj = new GameObject("SwitchKnob", typeof(RectTransform), typeof(Image));
+            knobObj.transform.SetParent(trackObj.transform, false);
+            Image knobImg = knobObj.GetComponent<Image>();
+            knobImg.color = UIDesignTokens.OffWhite;
+            knobImg.raycastTarget = false;
+            switchKnobRect = knobObj.GetComponent<RectTransform>();
+            switchKnobRect.anchorMin = new Vector2(0f, 0.5f);
+            switchKnobRect.anchorMax = new Vector2(0f, 0.5f);
+            switchKnobRect.pivot = new Vector2(0.5f, 0.5f);
+            switchKnobRect.sizeDelta = new Vector2(14f, 14f);
+            switchKnobRect.anchoredPosition = new Vector2(9f, 0f);
+
+            GameObject labelObject = new GameObject("Label", typeof(RectTransform), typeof(Text), typeof(LayoutElement));
             labelObject.transform.SetParent(buttonObject.transform, false);
-            ingredientCalloutsToggleText = labelObject.GetComponent<Text>();
-            ingredientCalloutsToggleText.font = Resources.GetBuiltinResource<Font>("LegacyRuntime.ttf");
-            ingredientCalloutsToggleText.fontSize = 13;
-            ingredientCalloutsToggleText.fontStyle = FontStyle.Bold;
-            ingredientCalloutsToggleText.alignment = TextAnchor.MiddleCenter;
-            ingredientCalloutsToggleText.color = ColOffWhite;
-            ingredientCalloutsToggleText.raycastTarget = false;
-            ingredientCalloutsToggleText.text = "Label Bahan: Off";
-
-            RectTransform labelRect = ingredientCalloutsToggleText.rectTransform;
-            labelRect.anchorMin = Vector2.zero;
-            labelRect.anchorMax = Vector2.one;
-            labelRect.offsetMin = new Vector2(8f, 4f);
-            labelRect.offsetMax = new Vector2(-8f, -4f);
+            Text labelText = labelObject.GetComponent<Text>();
+            labelText.font = Resources.GetBuiltinResource<Font>("LegacyRuntime.ttf");
+            labelText.fontSize = UIDesignTokens.Font12;
+            labelText.fontStyle = FontStyle.Bold;
+            labelText.alignment = TextAnchor.MiddleLeft;
+            labelText.color = UIDesignTokens.OffWhite;
+            labelText.horizontalOverflow = HorizontalWrapMode.Overflow;
+            labelText.raycastTarget = false;
+            labelText.text = "Label Bahan";
+            labelObject.GetComponent<LayoutElement>().flexibleWidth = 1f;
 
             UpdateIngredientCalloutsToggleVisual();
         }
@@ -930,20 +1124,17 @@ namespace ARMenu.UI
 
         private void UpdateIngredientCalloutsToggleVisual()
         {
-            if (ingredientCalloutsToggleButton == null) return;
-
-            Image background = ingredientCalloutsToggleButton.GetComponent<Image>();
-            if (background != null)
+            if (switchTrackImage != null)
             {
-                background.color = ingredientCalloutsEnabled ? ColTerracotta : ColEspressoBtn;
+                switchTrackImage.color = ingredientCalloutsEnabled
+                    ? UIDesignTokens.AccentActive
+                    : UIDesignTokens.SwitchOffTrack;
             }
-
-            if (ingredientCalloutsToggleText != null)
+            if (switchKnobRect != null)
             {
-                ingredientCalloutsToggleText.color = ColOffWhite;
-                ingredientCalloutsToggleText.text = ingredientCalloutsEnabled
-                    ? "Label Bahan: Aktif"
-                    : "Label Bahan: Off";
+                switchKnobRect.anchoredPosition = ingredientCalloutsEnabled
+                    ? new Vector2(25f, 0f)
+                    : new Vector2(9f, 0f);
             }
         }
 
@@ -997,7 +1188,7 @@ namespace ARMenu.UI
                 else
                 {
                     leftStudioPanelRect.anchorMin = new Vector2(0.015f, 0.025f);
-                    leftStudioPanelRect.anchorMax = new Vector2(0.275f, 0.895f);
+                    leftStudioPanelRect.anchorMax = new Vector2(0.285f, 0.900f);
                 }
                 leftStudioPanelRect.pivot = new Vector2(0.5f, 0.5f);
                 leftStudioPanelRect.offsetMin = Vector2.zero;
@@ -1013,8 +1204,8 @@ namespace ARMenu.UI
                 }
                 else
                 {
-                    menuInfoCardRect.anchorMin = new Vector2(0.725f, 0.025f);
-                    menuInfoCardRect.anchorMax = new Vector2(0.985f, 0.895f);
+                    menuInfoCardRect.anchorMin = new Vector2(0.715f, 0.025f);
+                    menuInfoCardRect.anchorMax = new Vector2(0.985f, 0.900f);
                 }
                 menuInfoCardRect.pivot = new Vector2(0.5f, 0.5f);
                 menuInfoCardRect.offsetMin = Vector2.zero;
@@ -1033,8 +1224,8 @@ namespace ARMenu.UI
                     }
                     else
                     {
-                        barRT.anchorMin = new Vector2(0.29f, 0.025f);
-                        barRT.anchorMax = new Vector2(0.71f, 0.025f);
+                        barRT.anchorMin = new Vector2(0.295f, 0.025f);
+                        barRT.anchorMax = new Vector2(0.705f, 0.025f);
                     }
                     barRT.pivot = new Vector2(0.5f, 0f);
                     barRT.anchoredPosition = Vector2.zero;
@@ -1083,11 +1274,10 @@ namespace ARMenu.UI
                 }
             }
 
+            // Tombol "Pesanan" tetap rapi karena jumlah item ditampilkan di badge pojok kanan atas
             if (openCartButtonLabelText != null)
             {
-                openCartButtonLabelText.text = totalCount > 0
-                    ? $"Pesanan ({totalCount})"
-                    : "Pesanan";
+                openCartButtonLabelText.text = "Pesanan";
             }
 
             foreach (var row in spawnedCartRows)
@@ -1109,7 +1299,7 @@ namespace ARMenu.UI
                     spawnedCartRows.Add(rowObj);
 
                     Image rowBg = rowObj.GetComponent<Image>();
-                    if (rowBg != null) rowBg.color = ColAlabaster;
+                    if (rowBg != null) rowBg.color = UIDesignTokens.AlabasterSurface;
 
                     Text nameTxt = rowObj.transform.Find("ItemLeftCol/ItemNameText")?.GetComponent<Text>();
                     Text unitPriceTxt = rowObj.transform.Find("ItemLeftCol/ItemUnitPriceText")?.GetComponent<Text>();
@@ -1120,14 +1310,14 @@ namespace ARMenu.UI
                     Button plusBtn = rowObj.transform.Find("QtyControls/PlusBtn")?.GetComponent<Button>();
                     Button removeBtn = rowObj.transform.Find("RemoveBtn")?.GetComponent<Button>();
 
-                    if (nameTxt != null) { nameTxt.text = item.itemData.menuName; nameTxt.color = ColInkPrimary; }
-                    if (unitPriceTxt != null) { unitPriceTxt.text = $"{item.itemData.GetFormattedPrice()} / porsi"; unitPriceTxt.color = ColInkSecondary; }
-                    if (qtyTxt != null) { qtyTxt.text = item.quantity.ToString(); qtyTxt.color = ColInkPrimary; }
-                    if (lineTotalTxt != null) { lineTotalTxt.text = CartManager.Instance.GetFormattedCurrency(item.GetTotalPrice()); lineTotalTxt.color = ColTerracotta; }
+                    if (nameTxt != null) { nameTxt.text = item.itemData.menuName; nameTxt.color = UIDesignTokens.InkPrimary; }
+                    if (unitPriceTxt != null) { unitPriceTxt.text = $"{item.itemData.GetFormattedPrice()} / porsi"; unitPriceTxt.color = UIDesignTokens.InkMetadata; }
+                    if (qtyTxt != null) { qtyTxt.text = item.quantity.ToString(); qtyTxt.color = UIDesignTokens.InkPrimary; }
+                    if (lineTotalTxt != null) { lineTotalTxt.text = CartManager.Instance.GetFormattedCurrency(item.GetTotalPrice()); lineTotalTxt.color = UIDesignTokens.AccentActive; }
 
-                    StyleButton(minusBtn, ColLinenPanel, ColInkPrimary, "-");
-                    StyleButton(plusBtn, ColLinenPanel, ColInkPrimary, "+");
-                    StyleButton(removeBtn, ColRustDanger, ColOffWhite, "Hapus");
+                    StyleButton(minusBtn, UIDesignTokens.LinenPanel, UIDesignTokens.InkPrimary, "-");
+                    StyleButton(plusBtn, UIDesignTokens.LinenPanel, UIDesignTokens.InkPrimary, "+");
+                    StyleButton(removeBtn, UIDesignTokens.RustDanger, UIDesignTokens.OffWhite, "Hapus");
 
                     MenuItemData capturedItem = item.itemData;
                     string capturedId = item.itemData.id;
@@ -1250,9 +1440,9 @@ namespace ARMenu.UI
                     StringBuilder sb = new StringBuilder();
                     sb.AppendLine($"Komposisi Aset Karya Mandiri Tim: {selfPct:F1}% ({selfCount} mandiri, {externalCount} eksternal legal)");
                     sb.AppendLine("Batas ketentuan: minimal 80% mandiri, maksimal 20% aset eksternal gratis berlisensi.\n");
-                    sb.AppendLine($"1. Model 3D Hidangan: {loadedModels} dari 10 hidangan aktif (Burger FBX Blender + 9 model prosedural C# skala 1:1).");
+                    sb.AppendLine($"1. Model 3D Hidangan (100% Karya Asli Tim): {loadedModels} dari 10 hidangan aktif (Burger FBX Blender + 9 model prosedural C# skala 1:1).");
                     sb.AppendLine("2. Kartu Marker AR (MKR-01 s/d MKR-10): 100% desain mandiri di Assets/Markers/ (format PNG dan PDF cetak).");
-                    sb.AppendLine("3. Antarmuka UI/UX & Label Bahan 3D: 100% tata letak dan panel editorial karya mandiri tim.");
+                    sb.AppendLine("3. Antarmuka UI/UX & Label Bahan 3D: 100% tata letak, design token, dan komponen karya mandiri tim.");
                     if (externalList.Length > 0)
                     {
                         sb.AppendLine("\nAtribusi Aset Eksternal Legal:");
@@ -1294,9 +1484,9 @@ namespace ARMenu.UI
         {
             return cat switch
             {
-                FoodCategory.MainCourse => "Main Course",
-                FoodCategory.PastryAndDessert => "Pastry & Dessert",
-                FoodCategory.Beverage => "Beverage",
+                FoodCategory.MainCourse => "Hidangan Utama",
+                FoodCategory.PastryAndDessert => "Kue & Roti",
+                FoodCategory.Beverage => "Minuman",
                 _ => "Menu"
             };
         }
