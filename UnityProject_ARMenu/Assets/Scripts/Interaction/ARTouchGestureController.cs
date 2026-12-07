@@ -2,6 +2,7 @@ using System.Collections.Generic;
 using UnityEngine;
 using UnityEngine.EventSystems;
 using UnityEngine.UI;
+using ARMenu.Core;
 #if ENABLE_INPUT_SYSTEM
 using UnityEngine.InputSystem;
 using UnityEngine.InputSystem.Controls;
@@ -19,6 +20,9 @@ namespace ARMenu.Interaction
         [SerializeField] private float minScaleFactor = 0.7f;
         [SerializeField] private float maxScaleFactor = 2.2f;
         [SerializeField] private float pinchSpeed = 0.005f;
+
+        [Header("Stage Camera Zoom (Optional)")]
+        [SerializeField] private MenuPreviewStageController stageController;
 
         private Transform currentTarget;
         private Vector3 defaultScale = Vector3.one;
@@ -62,6 +66,25 @@ namespace ARMenu.Interaction
             targetScaleMultiplier = 1f;
             currentTarget.localRotation = defaultRotation;
             currentTarget.localScale = defaultScale;
+            if (stageController != null)
+            {
+                stageController.ResetZoomAndCamera();
+            }
+        }
+
+        private void ApplyZoomDelta(float delta)
+        {
+            if (stageController != null && stageController.ActiveModelRoot != null)
+            {
+                stageController.AdjustZoomByDelta(delta);
+            }
+            else
+            {
+                targetScaleMultiplier = Mathf.Clamp(
+                    targetScaleMultiplier + delta,
+                    minScaleFactor,
+                    maxScaleFactor);
+            }
         }
 
         private void Update()
@@ -89,6 +112,15 @@ namespace ARMenu.Interaction
 
         private bool IsPointerOverUI(Vector2 screenPosition, int pointerId = -1)
         {
+            // Jika Stage aktif, abaikan sentuhan/klik yang dimulai di luar batas Stage
+            if (stageController != null && stageController.StageRect != null && stageController.StageRect.gameObject.activeInHierarchy)
+            {
+                if (!RectTransformUtility.RectangleContainsScreenPoint(stageController.StageRect, screenPosition))
+                {
+                    return true;
+                }
+            }
+
             if (EventSystem.current == null) return false;
 
             PointerEventData pointerData = new PointerEventData(EventSystem.current)
@@ -102,7 +134,8 @@ namespace ARMenu.Interaction
             foreach (RaycastResult result in uiRaycastResults)
             {
                 if (result.gameObject.GetComponentInParent<Selectable>() != null ||
-                    result.gameObject.GetComponentInParent<ScrollRect>() != null)
+                    result.gameObject.GetComponentInParent<ScrollRect>() != null ||
+                    result.gameObject.GetComponentInParent<ARMenu.UI.BottomSheetHandle>() != null)
                 {
                     return true;
                 }
@@ -154,8 +187,7 @@ namespace ARMenu.Interaction
                 float currentDistance = (t0.position - t1.position).magnitude;
 
                 float deltaDistance = currentDistance - prevDistance;
-                targetScaleMultiplier += deltaDistance * pinchSpeed;
-                targetScaleMultiplier = Mathf.Clamp(targetScaleMultiplier, minScaleFactor, maxScaleFactor);
+                ApplyZoomDelta(deltaDistance * pinchSpeed);
             }
         }
 
@@ -190,8 +222,7 @@ namespace ARMenu.Interaction
                 float scroll = Input.GetAxis("Mouse ScrollWheel");
                 if (Mathf.Abs(scroll) > 0.01f)
                 {
-                    targetScaleMultiplier += scroll * 1.5f;
-                    targetScaleMultiplier = Mathf.Clamp(targetScaleMultiplier, minScaleFactor, maxScaleFactor);
+                    ApplyZoomDelta(scroll * 1.5f);
                 }
             }
         }
@@ -228,10 +259,7 @@ namespace ARMenu.Interaction
                 Vector2 secondPrevious = secondPosition - secondTouch.delta.ReadValue();
                 float previousDistance = (firstPrevious - secondPrevious).magnitude;
                 float currentDistance = (firstPosition - secondPosition).magnitude;
-                targetScaleMultiplier = Mathf.Clamp(
-                    targetScaleMultiplier + (currentDistance - previousDistance) * pinchSpeed,
-                    minScaleFactor,
-                    maxScaleFactor);
+                ApplyZoomDelta((currentDistance - previousDistance) * pinchSpeed);
                 return true;
             }
 
@@ -306,10 +334,7 @@ namespace ARMenu.Interaction
                 float scroll = mouse.scroll.ReadValue().y / 120f;
                 if (Mathf.Abs(scroll) > 0.01f)
                 {
-                    targetScaleMultiplier = Mathf.Clamp(
-                        targetScaleMultiplier + scroll * 0.15f,
-                        minScaleFactor,
-                        maxScaleFactor);
+                    ApplyZoomDelta(scroll * 0.35f);
                 }
             }
         }

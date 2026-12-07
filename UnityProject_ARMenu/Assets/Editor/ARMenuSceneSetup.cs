@@ -36,6 +36,7 @@ namespace ARMenu.EditorTools
         private const string IconFlamePath = "Assets/UI/UI_Icon_Flame.png";
         private const string IconChiliPath = "Assets/UI/UI_Icon_Chili.png";
         private const string IconClosePath = "Assets/UI/UI_Icon_Close.png";
+        private const string CirclePinPath = "Assets/UI/UI_Circle.png";
 
         [MenuItem("ARMenu/Build Foundation Scene (MainARScene)")]
         public static void BuildFoundationScene()
@@ -54,6 +55,7 @@ namespace ARMenu.EditorTools
             Sprite iconFlame = EnsureCrispSprite(IconFlamePath, Vector4.zero);
             Sprite iconChili = EnsureCrispSprite(IconChiliPath, Vector4.zero);
             Sprite iconClose = EnsureCrispSprite(IconClosePath, Vector4.zero);
+            Sprite circlePinSprite = EnsureCrispSprite(CirclePinPath, Vector4.zero);
 
             var scene = EditorSceneManager.NewScene(NewSceneSetup.EmptyScene, NewSceneMode.Single);
 
@@ -69,6 +71,20 @@ namespace ARMenu.EditorTools
             camObj.transform.position = new Vector3(-0.10f, 0.18f, -0.30f);
             camObj.transform.LookAt(new Vector3(-0.07f, 0.03f, 0f));
             camObj.AddComponent<AudioListener>();
+
+            // Dedicated Preview Camera (renders ONLY MenuPreview layer into Stage RenderTexture)
+            GameObject previewCamObj = new GameObject("MenuPreviewCamera");
+            Camera previewCam = previewCamObj.AddComponent<Camera>();
+            previewCam.clearFlags = CameraClearFlags.SolidColor;
+            previewCam.backgroundColor = UIDesignTokens.StageBackdrop;
+            previewCam.nearClipPlane = 0.05f;
+            previewCam.farClipPlane = 30f;
+            previewCam.fieldOfView = 38f;
+            int previewLayer = LayerMask.NameToLayer(MenuPreviewStageController.PreviewLayerName);
+            if (previewLayer < 0) previewLayer = MenuPreviewStageController.FallbackPreviewLayer;
+            cam.cullingMask &= ~(1 << previewLayer);
+            previewCam.cullingMask = 1 << previewLayer;
+            previewCam.enabled = false;
 
             // ===== 2. WARM STUDIO LIGHTING + SOFT AMBIENT =====
             RenderSettings.ambientMode = AmbientMode.Flat;
@@ -147,6 +163,7 @@ namespace ARMenu.EditorTools
             sysObj.AddComponent<AudioManager>();
             sysObj.AddComponent<LicenseAuditor>();
             var gestureCtrl = sysObj.AddComponent<ARTouchGestureController>();
+            var stageCtrl = sysObj.AddComponent<MenuPreviewStageController>();
             var markerCtrl = sysObj.AddComponent<ARMarkerController>();
 
             // ===== 6. EVENT SYSTEM =====
@@ -228,12 +245,16 @@ namespace ARMenu.EditorTools
 
             GameObject factsRow = new GameObject("CatalogFactsRow", typeof(RectTransform), typeof(HorizontalLayoutGroup));
             factsRow.transform.SetParent(homeCard.transform, false);
-            factsRow.AddComponent<LayoutElement>().preferredHeight = 68f;
+            var factsRowLE = factsRow.AddComponent<LayoutElement>();
+            factsRowLE.preferredHeight = 68f;
+            factsRowLE.minHeight = 64f;
+            factsRowLE.flexibleHeight = 0f;
             HorizontalLayoutGroup factsHLG = factsRow.GetComponent<HorizontalLayoutGroup>();
             factsHLG.spacing = UIDesignTokens.Space12;
             factsHLG.childControlWidth = true;
             factsHLG.childControlHeight = true;
             factsHLG.childForceExpandWidth = true;
+            factsHLG.childForceExpandHeight = false;
 
             CreateFactColumn(factsRow.transform, radius8Sprite, uiFont, "10 Menu", "Hidangan, Kue, Minuman");
             CreateFactColumn(factsRow.transform, radius8Sprite, uiFont, "Skala 1:1", "Acuan piring 22 cm");
@@ -245,16 +266,22 @@ namespace ARMenu.EditorTools
 
             Button startCatalogBtn = CreateStyledButton("StartCatalogButton", homeCard.transform, radius8Sprite, uiFont,
                 "Lihat Katalog Menu", UIDesignTokens.Font18, UIDesignTokens.AccentActive, UIDesignTokens.OffWhite);
-            startCatalogBtn.gameObject.AddComponent<LayoutElement>().preferredHeight = UIDesignTokens.PrimaryCtaHeight;
+            var startCatLE = startCatalogBtn.gameObject.AddComponent<LayoutElement>();
+            startCatLE.preferredHeight = UIDesignTokens.PrimaryCtaHeight;
+            startCatLE.flexibleHeight = 0f;
 
             GameObject secRow = new GameObject("SecondaryRow", typeof(RectTransform), typeof(HorizontalLayoutGroup));
             secRow.transform.SetParent(homeCard.transform, false);
-            secRow.AddComponent<LayoutElement>().preferredHeight = UIDesignTokens.StepperHeight;
+            var secRowLE = secRow.AddComponent<LayoutElement>();
+            secRowLE.preferredHeight = UIDesignTokens.StepperHeight;
+            secRowLE.minHeight = UIDesignTokens.StepperHeight;
+            secRowLE.flexibleHeight = 0f;
             HorizontalLayoutGroup secHLG = secRow.GetComponent<HorizontalLayoutGroup>();
             secHLG.spacing = UIDesignTokens.Space8;
             secHLG.childControlWidth = true;
             secHLG.childControlHeight = true;
             secHLG.childForceExpandWidth = true;
+            secHLG.childForceExpandHeight = false;
 
             Button startARBtn = CreateStyledButton("StartARScanButton", secRow.transform, radius8Sprite, uiFont, "Pindai Kartu AR", UIDesignTokens.Font14, UIDesignTokens.DarkControl, UIDesignTokens.OffWhite);
             Button guideHomeBtn = CreateStyledButton("OpenGuideButton", secRow.transform, radius8Sprite, uiFont, "Panduan", UIDesignTokens.Font14, UIDesignTokens.ChipInactiveBg, UIDesignTokens.ChipInactiveText);
@@ -272,8 +299,36 @@ namespace ARMenu.EditorTools
             StretchFull(stageVignette.GetComponent<RectTransform>());
             stageVignette.GetComponent<Image>().raycastTarget = false;
 
+            // SafeAreaRoot respects Screen.safeArea on notched/mobile displays
+            GameObject safeAreaRoot = new GameObject("SafeAreaRoot", typeof(RectTransform));
+            safeAreaRoot.transform.SetParent(arHudPanel.transform, false);
+            RectTransform safeAreaRT = safeAreaRoot.GetComponent<RectTransform>();
+            StretchFull(safeAreaRT);
+
+            // ----- DEDICATED 3D STAGE VIEWPORT (Strictly between Left Panel & Right Panel) -----
+            GameObject stageObj = new GameObject("Stage", typeof(RectTransform), typeof(RectMask2D));
+            stageObj.transform.SetParent(safeAreaRoot.transform, false);
+            RectTransform stageRT = stageObj.GetComponent<RectTransform>();
+            stageRT.anchorMin = new Vector2(0.295f, 0.105f);
+            stageRT.anchorMax = new Vector2(0.705f, 0.900f);
+            stageRT.offsetMin = Vector2.zero;
+            stageRT.offsetMax = Vector2.zero;
+
+            GameObject stageRawObj = new GameObject("StageRawImage", typeof(RectTransform), typeof(RawImage));
+            stageRawObj.transform.SetParent(stageObj.transform, false);
+            StretchFull(stageRawObj.GetComponent<RectTransform>());
+            RawImage stageRawImage = stageRawObj.GetComponent<RawImage>();
+            stageRawImage.color = Color.white;
+            stageRawImage.raycastTarget = false;
+
+            GameObject stageOverlayObj = new GameObject("StageOverlayLayer", typeof(RectTransform), typeof(StageIngredientOverlay));
+            stageOverlayObj.transform.SetParent(stageObj.transform, false);
+            RectTransform stageOverlayRT = stageOverlayObj.GetComponent<RectTransform>();
+            StretchFull(stageOverlayRT);
+            StageIngredientOverlay stageOverlay = stageOverlayObj.GetComponent<StageIngredientOverlay>();
+
             // ----- TOP NAVIGATION BAR (Height 68px) -----
-            GameObject topBar = CreateImagePanel("TopBar", arHudPanel.transform, null, UIDesignTokens.DarkBar);
+            GameObject topBar = CreateImagePanel("TopBar", safeAreaRoot.transform, null, UIDesignTokens.DarkBar);
             RectTransform topRT = topBar.GetComponent<RectTransform>();
             topRT.anchorMin = new Vector2(0f, 1f);
             topRT.anchorMax = new Vector2(1f, 1f);
@@ -291,6 +346,13 @@ namespace ARMenu.EditorTools
 
             Button backHomeBtn = CreateStyledButton("BackToHomeButton", topBar.transform, radius8Sprite, uiFont, "Beranda", UIDesignTokens.Font14, UIDesignTokens.DarkControl, UIDesignTokens.OffWhite);
             backHomeBtn.gameObject.AddComponent<LayoutElement>().preferredWidth = 104f;
+
+            // Portrait/Narrow Drawer Toggle Button (hidden on desktop landscape)
+            Button drawerToggleBtn = CreateStyledButton("DrawerToggleButton", topBar.transform, radius8Sprite, uiFont, "Menu", UIDesignTokens.Font14, UIDesignTokens.DarkControl, UIDesignTokens.OffWhite);
+            var drawerBtnLE = drawerToggleBtn.gameObject.AddComponent<LayoutElement>();
+            drawerBtnLE.preferredWidth = 76f;
+            drawerBtnLE.flexibleWidth = 0f;
+            drawerToggleBtn.gameObject.SetActive(false);
 
             GameObject tabsWrap = CreateSlicedPanel("ModeTabsWrap", topBar.transform, radius8Sprite, UIDesignTokens.DarkControl);
             var tabsWrapLE = tabsWrap.AddComponent<LayoutElement>();
@@ -350,13 +412,31 @@ namespace ARMenu.EditorTools
             Text cartBadgeTxt = CreateText("CartBadgeCountText", badgeObj.transform, uiFont, "0", UIDesignTokens.Font12, FontStyle.Bold, TextAnchor.MiddleCenter, UIDesignTokens.OffWhite);
             StretchFull(cartBadgeTxt.rectTransform);
 
-            // ----- LEFT PANEL (Katalog & Kategori: 1.5%..28.5% width) -----
-            GameObject leftPanel = CreateSlicedPanel("LeftStudioPanel", arHudPanel.transform, panelSprite, UIDesignTokens.LinenPanel);
+            // ----- LEFT PANEL (Katalog & Kategori: 1.5%..28.5% width; becomes Drawer on Portrait) -----
+            GameObject leftPanel = CreateSlicedPanel("LeftStudioPanel", safeAreaRoot.transform, panelSprite, UIDesignTokens.LinenPanel);
             RectTransform leftRT = leftPanel.GetComponent<RectTransform>();
             leftRT.anchorMin = new Vector2(0.015f, 0.025f);
             leftRT.anchorMax = new Vector2(0.285f, 0.900f);
             leftRT.offsetMin = Vector2.zero;
             leftRT.offsetMax = Vector2.zero;
+
+            // Portrait-only Mode Tabs inside Drawer (keeps portrait TopBar clean & uncluttered)
+            GameObject drawerModeTabs = CreateSlicedPanel("DrawerModeTabs", leftPanel.transform, radius8Sprite, UIDesignTokens.ChipInactiveBg);
+            RectTransform dmtRT = drawerModeTabs.GetComponent<RectTransform>();
+            dmtRT.anchorMin = new Vector2(0f, 1f);
+            dmtRT.anchorMax = new Vector2(1f, 1f);
+            dmtRT.pivot = new Vector2(0.5f, 1f);
+            dmtRT.anchoredPosition = new Vector2(0f, -12f);
+            dmtRT.sizeDelta = new Vector2(-32f, 44f);
+            HorizontalLayoutGroup dmtHLG = drawerModeTabs.AddComponent<HorizontalLayoutGroup>();
+            dmtHLG.padding = new RectOffset(4, 4, 4, 4);
+            dmtHLG.spacing = UIDesignTokens.Space4;
+            dmtHLG.childControlWidth = true;
+            dmtHLG.childControlHeight = true;
+            dmtHLG.childForceExpandWidth = true;
+            Button drawerCatBtn = CreateStyledButton("DrawerTabCatalogBtn", drawerModeTabs.transform, radius8Sprite, uiFont, "Katalog", UIDesignTokens.Font14, UIDesignTokens.AccentActive, UIDesignTokens.OffWhite);
+            Button drawerARBtn = CreateStyledButton("DrawerTabARScanBtn", drawerModeTabs.transform, radius8Sprite, uiFont, "Pindai AR", UIDesignTokens.Font14, UIDesignTokens.ChipInactiveBg, UIDesignTokens.ChipInactiveText);
+            drawerModeTabs.SetActive(false);
 
             // Catalog Group
             GameObject catalogGroup = new GameObject("CatalogModeGroup", typeof(RectTransform), typeof(VerticalLayoutGroup));
@@ -595,7 +675,7 @@ namespace ARMenu.EditorTools
             clearStageBtn.gameObject.AddComponent<LayoutElement>().preferredHeight = UIDesignTokens.StepperHeight;
 
             // ----- CENTER STAGE FEEDBACK & BOTTOM CONTROL BAR -----
-            GameObject pendingBanner = CreateSlicedPanel("StagePendingBanner", arHudPanel.transform, panelSprite, UIDesignTokens.LinenPanel);
+            GameObject pendingBanner = CreateSlicedPanel("StagePendingBanner", safeAreaRoot.transform, panelSprite, UIDesignTokens.LinenPanel);
             RectTransform pbRT = pendingBanner.GetComponent<RectTransform>();
             pbRT.anchorMin = new Vector2(0.31f, 0.36f);
             pbRT.anchorMax = new Vector2(0.69f, 0.64f);
@@ -618,7 +698,7 @@ namespace ARMenu.EditorTools
             pbBody.gameObject.AddComponent<LayoutElement>().flexibleHeight = 1f;
 
             // 5. BOTTOM CONTROL BAR: Left hint (12px light grey) | Right buttons group (12px gap, uniform 40px height)
-            GameObject stageBar = CreateSlicedPanel("StageControlsBar", arHudPanel.transform, radius8Sprite, UIDesignTokens.DarkBar);
+            GameObject stageBar = CreateSlicedPanel("StageControlsBar", safeAreaRoot.transform, radius8Sprite, UIDesignTokens.DarkBar);
             RectTransform sbBarRT = stageBar.GetComponent<RectTransform>();
             sbBarRT.anchorMin = new Vector2(0.295f, 0.025f);
             sbBarRT.anchorMax = new Vector2(0.705f, 0.025f);
@@ -664,7 +744,7 @@ namespace ARMenu.EditorTools
 
             // ----- RIGHT PANEL (Panel Detail: 71.5%..98.5% width) -----
             GameObject rightContainer = new GameObject("RightPanelContainer", typeof(RectTransform));
-            rightContainer.transform.SetParent(arHudPanel.transform, false);
+            rightContainer.transform.SetParent(safeAreaRoot.transform, false);
             RectTransform rightRT = rightContainer.GetComponent<RectTransform>();
             rightRT.anchorMin = new Vector2(0.715f, 0.025f);
             rightRT.anchorMax = new Vector2(0.985f, 0.900f);
@@ -689,6 +769,25 @@ namespace ARMenu.EditorTools
             mcVLG.childControlHeight = true;
             mcVLG.childForceExpandWidth = true;
             mcVLG.childForceExpandHeight = false;
+
+            // Bottom Sheet Drag Handle (visible ONLY in portrait mode; tap or drag to Peek/Half/Expanded)
+            GameObject dragHandleObj = new GameObject("BottomSheetDragHandle", typeof(RectTransform), typeof(Image), typeof(BottomSheetHandle), typeof(LayoutElement));
+            dragHandleObj.transform.SetParent(menuInfoCard.transform, false);
+            dragHandleObj.GetComponent<Image>().color = new Color(0f, 0f, 0f, 0.01f); // transparent hit area
+            LayoutElement dhLE = dragHandleObj.GetComponent<LayoutElement>();
+            dhLE.preferredHeight = 28f;
+            dhLE.minHeight = 28f;
+            dhLE.flexibleHeight = 0f;
+            BottomSheetHandle sheetHandle = dragHandleObj.GetComponent<BottomSheetHandle>();
+
+            GameObject handlePill = CreateSlicedPanel("HandlePill", dragHandleObj.transform, chipPillSprite, UIDesignTokens.StoneBorder);
+            RectTransform hpRT = handlePill.GetComponent<RectTransform>();
+            hpRT.anchorMin = new Vector2(0.5f, 0.5f);
+            hpRT.anchorMax = new Vector2(0.5f, 0.5f);
+            hpRT.pivot = new Vector2(0.5f, 0.5f);
+            hpRT.sizeDelta = new Vector2(56f, 6f);
+            handlePill.GetComponent<Image>().raycastTarget = false;
+            dragHandleObj.SetActive(false);
 
             // 3A. Header (28px breadcrumb + 32x32 close icon top-right)
             GameObject mcHeader = new GameObject("DetailHeaderRow", typeof(RectTransform), typeof(HorizontalLayoutGroup));
@@ -820,6 +919,27 @@ namespace ARMenu.EditorTools
             // Legacy text fallback kept hidden when chips are populated
             Text allTxt = CreateText("MenuAllergenText", allergenSection.transform, uiFont, "Alergen: -", UIDesignTokens.Font12, FontStyle.Normal, TextAnchor.MiddleLeft, UIDesignTokens.InkMetadata);
             allTxt.gameObject.SetActive(false);
+
+            // 3D-2. Ingredients ("Bahan") Interactive List (bidirectional highlight with Stage numbered pins)
+            GameObject ingredientsSection = new GameObject("IngredientsSection", typeof(RectTransform), typeof(VerticalLayoutGroup));
+            ingredientsSection.transform.SetParent(detailBody.transform, false);
+            VerticalLayoutGroup ingVLG = ingredientsSection.GetComponent<VerticalLayoutGroup>();
+            ingVLG.spacing = UIDesignTokens.Space8;
+            ingVLG.childControlWidth = true;
+            ingVLG.childControlHeight = true;
+            ingVLG.childForceExpandWidth = true;
+            ingVLG.childForceExpandHeight = false;
+
+            CreateText("IngredientsSectionLabel", ingredientsSection.transform, uiFont, "Bahan (ketuk atau arahkan untuk sorot di 3D)", UIDesignTokens.Font12, FontStyle.Bold, TextAnchor.MiddleLeft, UIDesignTokens.InkMetadata);
+
+            GameObject ingredientsListContainer = new GameObject("IngredientsListContainer", typeof(RectTransform), typeof(VerticalLayoutGroup));
+            ingredientsListContainer.transform.SetParent(ingredientsSection.transform, false);
+            VerticalLayoutGroup ilcVLG = ingredientsListContainer.GetComponent<VerticalLayoutGroup>();
+            ilcVLG.spacing = 6f;
+            ilcVLG.childControlWidth = true;
+            ilcVLG.childControlHeight = true;
+            ilcVLG.childForceExpandWidth = true;
+            ilcVLG.childForceExpandHeight = false;
 
             // 3E. Model 3D Credit: 1 line, 11px, #6B6258
             Text creatorTxt = CreateText("AssetCreatorText", detailBody.transform, uiFont, "Model 3D: Tim 1 · 3D Modeler", UIDesignTokens.Font11, FontStyle.Normal, TextAnchor.MiddleLeft, UIDesignTokens.InkMetadata);
@@ -1175,9 +1295,29 @@ namespace ARMenu.EditorTools
             // =================================================================
             //  WIRING SERIALIZED REFERENCES
             // =================================================================
+            SerializedObject stageSO = new SerializedObject(stageCtrl);
+            stageSO.FindProperty("previewCamera").objectReferenceValue = previewCam;
+            stageSO.FindProperty("stageRawImage").objectReferenceValue = stageRawImage;
+            stageSO.FindProperty("stageRectTransform").objectReferenceValue = stageRT;
+            stageSO.FindProperty("modelAnchorRoot").objectReferenceValue = arAnchor.transform;
+            stageSO.FindProperty("tabletopTransform").objectReferenceValue = tablePlane.transform;
+            stageSO.ApplyModifiedPropertiesWithoutUndo();
+
+            SerializedObject overlaySO = new SerializedObject(stageOverlay);
+            overlaySO.FindProperty("overlayContainer").objectReferenceValue = stageOverlayRT;
+            overlaySO.FindProperty("circlePinSprite").objectReferenceValue = circlePinSprite;
+            overlaySO.FindProperty("calloutBgSprite").objectReferenceValue = radius8Sprite;
+            overlaySO.ApplyModifiedPropertiesWithoutUndo();
+
+            SerializedObject gestureSO = new SerializedObject(gestureCtrl);
+            gestureSO.FindProperty("stageController").objectReferenceValue = stageCtrl;
+            gestureSO.ApplyModifiedPropertiesWithoutUndo();
+
             SerializedObject markerSO = new SerializedObject(markerCtrl);
             markerSO.FindProperty("gestureController").objectReferenceValue = gestureCtrl;
             markerSO.FindProperty("uiManager").objectReferenceValue = uiManager;
+            markerSO.FindProperty("stageController").objectReferenceValue = stageCtrl;
+            markerSO.FindProperty("stageIngredientOverlay").objectReferenceValue = stageOverlay;
             markerSO.FindProperty("cameraTransform").objectReferenceValue = camObj.transform;
             markerSO.FindProperty("tableSurfaceTransform").objectReferenceValue = tablePlane.transform;
             var modelsProp = markerSO.FindProperty("food3DModels");
@@ -1191,12 +1331,27 @@ namespace ARMenu.EditorTools
             SerializedObject uiSO = new SerializedObject(uiManager);
             uiSO.FindProperty("homeDashboardPanel").objectReferenceValue = homePanel;
             uiSO.FindProperty("homeHubCardRect").objectReferenceValue = homeCardRT;
+            uiSO.FindProperty("showcaseTagObj").objectReferenceValue = showcaseTag;
+            uiSO.FindProperty("canvasScaler").objectReferenceValue = scaler;
+            uiSO.FindProperty("modeTabsWrap").objectReferenceValue = tabsWrap;
+            uiSO.FindProperty("drawerModeTabsObj").objectReferenceValue = drawerModeTabs;
+            uiSO.FindProperty("drawerTabCatalogButton").objectReferenceValue = drawerCatBtn;
+            uiSO.FindProperty("drawerTabARScanButton").objectReferenceValue = drawerARBtn;
+            uiSO.FindProperty("bottomSheetHandle").objectReferenceValue = sheetHandle;
+            uiSO.FindProperty("gestureHintText").objectReferenceValue = scHint;
+            uiSO.FindProperty("scanDescText").objectReferenceValue = scanDesc;
             uiSO.FindProperty("startCatalogFromHomeButton").objectReferenceValue = startCatalogBtn;
             uiSO.FindProperty("startARScanFromHomeButton").objectReferenceValue = startARBtn;
             uiSO.FindProperty("openGuideFromHomeButton").objectReferenceValue = guideHomeBtn;
             uiSO.FindProperty("openCreditsFromHomeButton").objectReferenceValue = creditsHomeBtn;
 
             uiSO.FindProperty("arViewportHudPanel").objectReferenceValue = arHudPanel;
+            uiSO.FindProperty("safeAreaRoot").objectReferenceValue = safeAreaRT;
+            uiSO.FindProperty("stageRectTransform").objectReferenceValue = stageRT;
+            uiSO.FindProperty("stageController").objectReferenceValue = stageCtrl;
+            uiSO.FindProperty("stageIngredientOverlay").objectReferenceValue = stageOverlay;
+            uiSO.FindProperty("drawerToggleButton").objectReferenceValue = drawerToggleBtn;
+            uiSO.FindProperty("ingredientsListContainer").objectReferenceValue = ingredientsListContainer.transform;
             uiSO.FindProperty("backToHomeButton").objectReferenceValue = backHomeBtn;
             uiSO.FindProperty("tabCatalogButton").objectReferenceValue = tabCatalogBtn;
             uiSO.FindProperty("tabARScanButton").objectReferenceValue = tabARScanBtn;
@@ -1518,15 +1673,22 @@ namespace ARMenu.EditorTools
         private static void CreateFactColumn(Transform parent, Sprite bgSprite, Font font, string headline, string caption)
         {
             GameObject box = CreateSlicedPanel("FactBox_" + headline, parent, bgSprite, UIDesignTokens.AlabasterSurface);
+            var boxLE = box.AddComponent<LayoutElement>();
+            boxLE.preferredHeight = 64f;
+            boxLE.flexibleHeight = 0f;
             VerticalLayoutGroup vlg = box.AddComponent<VerticalLayoutGroup>();
             vlg.padding = new RectOffset(12, 12, 10, 10);
-            vlg.spacing = 2f;
+            vlg.spacing = UIDesignTokens.Space4;
             vlg.childAlignment = TextAnchor.MiddleLeft;
             vlg.childControlWidth = true;
             vlg.childControlHeight = true;
+            vlg.childForceExpandWidth = true;
+            vlg.childForceExpandHeight = false;
 
-            CreateText("FactValue", box.transform, font, headline, UIDesignTokens.Font16, FontStyle.Bold, TextAnchor.MiddleLeft, UIDesignTokens.InkPrimary);
-            CreateText("FactCaption", box.transform, font, caption, UIDesignTokens.Font12, FontStyle.Normal, TextAnchor.MiddleLeft, UIDesignTokens.InkMetadata);
+            Text val = CreateText("FactValue", box.transform, font, headline, UIDesignTokens.Font16, FontStyle.Bold, TextAnchor.MiddleLeft, UIDesignTokens.InkPrimary);
+            val.gameObject.AddComponent<LayoutElement>().preferredHeight = 22f;
+            Text cap = CreateText("FactCaption", box.transform, font, caption, UIDesignTokens.Font12, FontStyle.Normal, TextAnchor.MiddleLeft, UIDesignTokens.InkMetadata);
+            cap.gameObject.AddComponent<LayoutElement>().preferredHeight = 18f;
         }
 
         private static Text CreateBillRow(Transform parent, Font font, string label, int fontSize,

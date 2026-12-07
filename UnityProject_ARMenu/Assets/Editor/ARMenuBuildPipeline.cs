@@ -50,6 +50,7 @@ namespace ARMenu.EditorTools
         [MenuItem("ARMenu/Build/3. Build Android (.apk)")]
         public static void BuildAndroidApk()
         {
+            ConfigureAndroidExternalTools();
             ConfigureAndRebuildScene();
 
             string projectRoot = Directory.GetParent(Application.dataPath).FullName;
@@ -58,6 +59,11 @@ namespace ARMenu.EditorTools
             string apkPath = Path.Combine(outputDir, "LaTableBistro_ARMenu.apk");
 
             EditorUserBuildSettings.buildAppBundle = false;
+            PlayerSettings.SetScriptingBackend(UnityEditor.Build.NamedBuildTarget.Android, ScriptingImplementation.IL2CPP);
+            PlayerSettings.Android.targetArchitectures = AndroidArchitecture.ARM64;
+            PlayerSettings.Android.minSdkVersion = AndroidSdkVersions.AndroidApiLevel26;
+            PlayerSettings.Android.targetSdkVersion = AndroidSdkVersions.AndroidApiLevel34;
+
             BuildPlayerOptions options = new BuildPlayerOptions
             {
                 scenes = new[] { MainScenePath },
@@ -67,6 +73,58 @@ namespace ARMenu.EditorTools
             };
 
             ExecuteBuild(options, "Android (.apk)");
+        }
+
+        private static void ConfigureAndroidExternalTools()
+        {
+            string localAppData = Environment.GetFolderPath(Environment.SpecialFolder.LocalApplicationData);
+            string sdkPath = Path.Combine(localAppData, "Android", "Sdk");
+            string resolvedJdk = null;
+            string[] jdkCandidates =
+            {
+                @"C:\Users\Acer\UnityTools\jdk-17.0.18+8",
+                @"C:\Program Files\Unity 6000.5.10f1\Editor\Data\PlaybackEngines\AndroidPlayer\OpenJDK",
+                @"C:\Program Files\Java\jdk-17"
+            };
+            foreach (string jdk in jdkCandidates)
+            {
+                if (Directory.Exists(jdk))
+                {
+                    resolvedJdk = jdk;
+                    break;
+                }
+            }
+
+            string resolvedNdk = null;
+            string ndkDir = Path.Combine(sdkPath, "ndk");
+            if (Directory.Exists(ndkDir))
+            {
+                string r27c = Path.Combine(ndkDir, "27.2.12479018");
+                if (Directory.Exists(r27c)) resolvedNdk = r27c;
+                else
+                {
+                    string[] ndks = Directory.GetDirectories(ndkDir);
+                    if (ndks.Length > 0) resolvedNdk = ndks[0];
+                }
+            }
+
+#if UNITY_ANDROID
+            if (Directory.Exists(sdkPath))
+            {
+                try { UnityEditor.Android.AndroidExternalToolsSettings.sdkRootPath = sdkPath; }
+                catch (Exception ex) { Debug.LogWarning("[ARMenuBuildPipeline] SDK path notice: " + ex.Message); }
+            }
+            if (!string.IsNullOrEmpty(resolvedJdk))
+            {
+                try { UnityEditor.Android.AndroidExternalToolsSettings.jdkRootPath = resolvedJdk; }
+                catch (Exception ex) { Debug.LogWarning("[ARMenuBuildPipeline] JDK path notice: " + ex.Message); }
+            }
+            if (!string.IsNullOrEmpty(resolvedNdk))
+            {
+                try { UnityEditor.Android.AndroidExternalToolsSettings.ndkRootPath = resolvedNdk; }
+                catch (Exception ex) { Debug.LogWarning("[ARMenuBuildPipeline] NDK path notice: " + ex.Message); }
+            }
+#endif
         }
 
         private static void ConfigurePlayerSettings()

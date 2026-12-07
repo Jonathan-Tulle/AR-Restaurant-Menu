@@ -16,6 +16,8 @@ namespace ARMenu.Core
         [Header("References")]
         [SerializeField] private ARTouchGestureController gestureController;
         [SerializeField] private UIOverlayManager uiManager;
+        [SerializeField] private MenuPreviewStageController stageController;
+        [SerializeField] private StageIngredientOverlay stageIngredientOverlay;
         [SerializeField] private Transform cameraTransform;
         [SerializeField] private Transform tableSurfaceTransform;
 
@@ -69,13 +71,14 @@ namespace ARMenu.Core
             RenderSettings.ambientMode = UnityEngine.Rendering.AmbientMode.Flat;
             RenderSettings.ambientLight = new Color(0.32f, 0.29f, 0.26f, 1f);
 
-            Light[] sceneLights = FindObjectsByType<Light>(FindObjectsSortMode.None);
+            Light[] sceneLights = FindObjectsByType<Light>();
             foreach (Light lightItem in sceneLights)
             {
                 if (lightItem.type != LightType.Directional) continue;
-                if (lightItem.shadows != LightShadows.None)
+                if (lightItem.shadows != LightShadows.None || lightItem.name.Contains("Key"))
                 {
-                    lightItem.shadows = LightShadows.Soft;
+                    // Matikan realtime shadow pada mobile untuk menjaga 60 FPS pada perangkat low-end
+                    lightItem.shadows = Application.isMobilePlatform ? LightShadows.None : LightShadows.Soft;
                     lightItem.shadowStrength = 0.38f;
                     lightItem.intensity = 1.30f;
                     lightItem.color = new Color(1.0f, 0.96f, 0.90f);
@@ -150,8 +153,31 @@ namespace ARMenu.Core
 
             if (cameraTransform != null)
             {
-                Vector3 targetPos = isHomeShowcaseActive ? homeShowcaseCamPos : arStageCamPos;
-                Vector3 targetLook = isHomeShowcaseActive ? homeShowcaseLookAt : arStageLookAt;
+                Vector3 targetPos;
+                Vector3 targetLook;
+                if (isHomeShowcaseActive)
+                {
+                    if (Screen.height > Screen.width)
+                    {
+                        // Portrait Beranda: pusatkan burger + kentang utuh di area terbuka ATAS kartu putih
+                        float aspect = Mathf.Max(0.4f, (float)Screen.width / Mathf.Max(1, Screen.height));
+                        float vFovRad = 42f * Mathf.Deg2Rad;
+                        float hFovRad = 2f * Mathf.Atan(Mathf.Tan(vFovRad * 0.5f) * aspect);
+                        float dist = (0.145f / Mathf.Max(0.15f, Mathf.Sin(hFovRad * 0.5f))) * 1.18f;
+                        targetLook = new Vector3(0.0f, -0.085f, 0.0f);
+                        targetPos = targetLook + new Vector3(0.0f, dist * 0.42f, -dist * 0.91f);
+                    }
+                    else
+                    {
+                        targetPos = homeShowcaseCamPos;
+                        targetLook = homeShowcaseLookAt;
+                    }
+                }
+                else
+                {
+                    targetPos = arStageCamPos;
+                    targetLook = arStageLookAt;
+                }
                 cameraTransform.position = Vector3.Lerp(cameraTransform.position, targetPos, Time.deltaTime * 6f);
                 Quaternion targetRot = Quaternion.LookRotation(targetLook - cameraTransform.position);
                 cameraTransform.rotation = Quaternion.Slerp(cameraTransform.rotation, targetRot, Time.deltaTime * 6f);
@@ -159,7 +185,7 @@ namespace ARMenu.Core
 
             if (!enableSimulationMode || !isARModeActive) return;
 
-            // Keyboard shortcut 1 to 0 for 10 markers
+            // Keyboard shortcut 1 to 0 for 10 markers (desktop)
             for (int i = 0; i < 10; i++)
             {
                 if (WasDigitKeyPressed(i))
@@ -170,7 +196,8 @@ namespace ARMenu.Core
 
             if (WasBackOrEscapePressed())
             {
-                if (uiManager == null || !uiManager.HasOpenModal())
+                // Tombol Back / Escape ditangani terpusat oleh UIOverlayManager agar urutan Android Back konsisten
+                if (uiManager == null)
                 {
                     OnMarkerLost();
                 }
@@ -223,16 +250,29 @@ namespace ARMenu.Core
                 SetIngredientCalloutsEnabled(false);
                 isARModeActive = false;
                 if (gestureController != null) gestureController.ClearTarget();
+                if (stageController != null)
+                {
+                    stageController.ClearCurrentModel(false);
+                    stageController.SetStageActive(false);
+                }
+                if (stageIngredientOverlay != null) stageIngredientOverlay.Clear();
                 HideAllModels();
 
                 if (food3DModels.Count > 0 && food3DModels[0] != null)
                 {
                     currentActiveModel = food3DModels[0];
                     currentActiveModel.SetActive(true);
+                    MenuPreviewStageController.SetLayerRecursively(currentActiveModel, 0);
                     currentActiveModel.transform.localRotation = Quaternion.identity;
                     currentActiveModel.transform.localScale = Vector3.one;
                 }
-                if (tableSurfaceTransform != null) tableSurfaceTransform.gameObject.SetActive(true);
+                if (tableSurfaceTransform != null)
+                {
+                    MenuPreviewStageController.SetLayerRecursively(tableSurfaceTransform.gameObject, 0);
+                    tableSurfaceTransform.position = new Vector3(0f, -0.005f, 0f);
+                    tableSurfaceTransform.localScale = new Vector3(0.34f, 0.005f, 0.34f);
+                    tableSurfaceTransform.gameObject.SetActive(true);
+                }
             }
         }
 
@@ -242,7 +282,8 @@ namespace ARMenu.Core
             if (active)
             {
                 isHomeShowcaseActive = false;
-                if (tableSurfaceTransform != null) tableSurfaceTransform.gameObject.SetActive(true);
+                HideAllModels();
+                if (stageController != null) stageController.SetStageActive(true);
             }
             else
             {
@@ -285,6 +326,12 @@ namespace ARMenu.Core
         public void SetIngredientCalloutsEnabled(bool enabled)
         {
             ingredientCalloutsEnabled = enabled;
+            if (stageIngredientOverlay != null)
+            {
+                stageIngredientOverlay.SetOverlayEnabled(enabled);
+                return;
+            }
+
             if (currentActiveModel == null || currentActiveMenu == null) return;
 
             IngredientCalloutController calloutController =
@@ -324,7 +371,28 @@ namespace ARMenu.Core
 
             bool has3DModel = false;
             int index = MenuDatabase.Instance.AllMenus.IndexOf(data);
-            if (index >= 0 && index < food3DModels.Count && food3DModels[index] != null)
+            if (stageController != null && index >= 0 && index < food3DModels.Count && food3DModels[index] != null)
+            {
+                stageController.SetStageActive(true);
+                GameObject rawClone = Instantiate(food3DModels[index]);
+                rawClone.name = food3DModels[index].name + "_PreviewInstance";
+                currentActiveModel = stageController.MountAndNormalizeModel(rawClone, data);
+                has3DModel = currentActiveModel != null;
+
+                if (has3DModel && gestureController != null)
+                {
+                    gestureController.SetTarget(
+                        currentActiveModel.transform,
+                        Vector3.one,
+                        Quaternion.identity);
+                }
+
+                if (stageIngredientOverlay != null)
+                {
+                    stageIngredientOverlay.Configure(data, stageController, ingredientCalloutsEnabled);
+                }
+            }
+            else if (index >= 0 && index < food3DModels.Count && food3DModels[index] != null)
             {
                 currentActiveModel = food3DModels[index];
                 currentActiveModel.SetActive(true);
@@ -367,6 +435,14 @@ namespace ARMenu.Core
         public void OnMarkerLost()
         {
             HideAllModels();
+            if (stageController != null)
+            {
+                stageController.ClearCurrentModel(true);
+            }
+            if (stageIngredientOverlay != null)
+            {
+                stageIngredientOverlay.Clear();
+            }
             currentActiveMenu = null;
             currentActiveModel = null;
             ingredientCalloutsEnabled = false;
@@ -379,7 +455,7 @@ namespace ARMenu.Core
             if (uiManager != null)
             {
                 uiManager.HideMenuInfo();
-                uiManager.SetTrackingStatus(false, "Pilih hidangan di panel kiri atau scan kartu AR");
+                uiManager.SetTrackingStatus(false, "Pilih hidangan di panel kiri atau pindai kartu AR");
             }
         }
 

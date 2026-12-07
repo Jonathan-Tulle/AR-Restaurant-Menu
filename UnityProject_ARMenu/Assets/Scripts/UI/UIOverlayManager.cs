@@ -2,9 +2,11 @@ using System.Collections;
 using System.Collections.Generic;
 using System.Text;
 using UnityEngine;
+using UnityEngine.EventSystems;
 using UnityEngine.UI;
 using ARMenu.Data;
 using ARMenu.Core;
+using ARMenu.Interaction;
 #if ENABLE_INPUT_SYSTEM
 using UnityEngine.InputSystem;
 #endif
@@ -23,9 +25,30 @@ namespace ARMenu.UI
             ARMarkerScan
         }
 
+        public enum BottomSheetState
+        {
+            Peek,
+            Half,
+            Expanded
+        }
+
+        private const string PrefKeyLabelBahan = "ARMenu_LabelBahanEnabled";
+        private const float SheetPeekAnchor = 0.25f;
+        private const float SheetHalfAnchor = 0.46f;
+        private const float SheetExpandedAnchor = 0.84f;
+
         [Header("Screen 1: Home Dashboard")]
         [SerializeField] private GameObject homeDashboardPanel;
         [SerializeField] private RectTransform homeHubCardRect;
+        [SerializeField] private GameObject showcaseTagObj;
+        [SerializeField] private CanvasScaler canvasScaler;
+        [SerializeField] private GameObject modeTabsWrap;
+        [SerializeField] private GameObject drawerModeTabsObj;
+        [SerializeField] private Button drawerTabCatalogButton;
+        [SerializeField] private Button drawerTabARScanButton;
+        [SerializeField] private BottomSheetHandle bottomSheetHandle;
+        [SerializeField] private Text gestureHintText;
+        [SerializeField] private Text scanDescText;
         [SerializeField] private Button startCatalogFromHomeButton;
         [SerializeField] private Button startARScanFromHomeButton;
         [SerializeField] private Button openGuideFromHomeButton;
@@ -33,6 +56,12 @@ namespace ARMenu.UI
 
         [Header("Screen 2: AR Menu Studio")]
         [SerializeField] private GameObject arViewportHudPanel;
+        [SerializeField] private RectTransform safeAreaRoot;
+        [SerializeField] private RectTransform stageRectTransform;
+        [SerializeField] private MenuPreviewStageController stageController;
+        [SerializeField] private StageIngredientOverlay stageIngredientOverlay;
+        [SerializeField] private Button drawerToggleButton;
+        [SerializeField] private Transform ingredientsListContainer;
         [SerializeField] private Button backToHomeButton;
         [SerializeField] private Button tabCatalogButton;
         [SerializeField] private Button tabARScanButton;
@@ -129,7 +158,16 @@ namespace ARMenu.UI
         private Coroutine toastCoroutine;
         private StudioTabMode currentTab = StudioTabMode.Catalog;
         private int activeCategoryFilter = -1; // -1 = Semua, 0 = Hidangan Utama, 1 = Kue & Roti, 2 = Minuman
-        private bool lastIsPortrait = false;
+        private bool lastIsCompact = false;
+        private bool isDrawerOpen = false;
+        private BottomSheetState currentSheetState = BottomSheetState.Peek;
+        private float currentSheetTopAnchor = SheetPeekAnchor;
+        private float targetSheetTopAnchor = SheetPeekAnchor;
+        private bool isDraggingSheet = false;
+        private bool pendingStageRefit = false;
+        private Rect lastSafeArea = Rect.zero;
+        private int lastScreenW = -1;
+        private int lastScreenH = -1;
         private bool ingredientCalloutsEnabled;
         private Button ingredientCalloutsToggleButton;
         private Image switchTrackImage;
@@ -137,12 +175,23 @@ namespace ARMenu.UI
         private GameObject scaleStatusBadgeObj;
         private Transform allergenChipsRow;
         private GameObject catalogFilterEmptyObj;
+        private int highlightedIngredientIndex = -1;
+        private int selectedIngredientIndex = -1;
+
+        private sealed class IngredientRowVisual
+        {
+            public GameObject root;
+            public Image bg;
+            public Image numBg;
+            public Text kcalText;
+        }
 
         private readonly List<GameObject> catalogCardObjects = new List<GameObject>();
         private readonly List<int> catalogCardMenuIndices = new List<int>();
         private readonly List<GameObject> arMarkerObjects = new List<GameObject>();
         private readonly List<GameObject> spawnedCartRows = new List<GameObject>();
         private readonly List<GameObject> spawnedAllergenChips = new List<GameObject>();
+        private readonly List<IngredientRowVisual> spawnedIngredientRows = new List<IngredientRowVisual>();
 
         private void Start()
         {
@@ -153,6 +202,17 @@ namespace ARMenu.UI
             if (CartManager.Instance != null)
             {
                 CartManager.Instance.OnCartChanged += UpdateCartUI;
+            }
+            if (stageIngredientOverlay != null)
+            {
+                stageIngredientOverlay.OnIngredientHoverChanged += OnStagePinHoverChanged;
+                stageIngredientOverlay.OnIngredientClicked += OnStagePinClicked;
+            }
+            if (bottomSheetHandle != null)
+            {
+                bottomSheetHandle.OnHandleTapped += CycleBottomSheetState;
+                bottomSheetHandle.OnHandleDraggedNormalized += OnBottomSheetDragged;
+                bottomSheetHandle.OnHandleDragEnded += OnBottomSheetDragEnded;
             }
 
             if (catalogItemTemplate != null) catalogItemTemplate.SetActive(false);
@@ -168,8 +228,15 @@ namespace ARMenu.UI
             CloseOrderSuccess();
             if (toastBanner != null) toastBanner.SetActive(false);
 
+            // Default OFF pada mobile/portrait; ingat pilihan user lewat PlayerPrefs
+            bool isMobileOrPortrait = Application.isMobilePlatform || Screen.height > Screen.width || Screen.width < 900;
+            int defaultPref = isMobileOrPortrait ? 0 : 1;
+            bool initialLabelPref = PlayerPrefs.GetInt(PrefKeyLabelBahan, defaultPref) == 1;
+            SetIngredientCalloutsEnabled(initialLabelPref, false);
+
             UpdateTableNumberUI();
             UpdateCartUI();
+            ApplySafeAreaIfChanged(true);
             ApplyResponsiveLayout(true);
 
             ShowHomeDashboard();
@@ -177,10 +244,31 @@ namespace ARMenu.UI
 
         private void Update()
         {
-            bool isPortrait = Screen.height > Screen.width;
-            if (isPortrait != lastIsPortrait)
+            ApplySafeAreaIfChanged(false);
+
+            bool isCompact = Screen.height > Screen.width || Screen.width < 900;
+            if (isCompact != lastIsCompact || Screen.width != lastScreenW || Screen.height != lastScreenH)
             {
-                ApplyResponsiveLayout(false);
+                lastScreenW = Screen.width;
+                lastScreenH = Screen.height;
+                ApplyResponsiveLayout(true);
+            }
+
+            // Animasi halus Bottom Sheet di portrait + hitung ulang viewport Stage saat selesai
+            if (lastIsCompact && !isDraggingSheet && Mathf.Abs(currentSheetTopAnchor - targetSheetTopAnchor) > 0.001f)
+            {
+                currentSheetTopAnchor = Mathf.Lerp(currentSheetTopAnchor, targetSheetTopAnchor, Time.deltaTime * 12f);
+                if (Mathf.Abs(currentSheetTopAnchor - targetSheetTopAnchor) <= 0.002f)
+                {
+                    currentSheetTopAnchor = targetSheetTopAnchor;
+                    pendingStageRefit = true;
+                }
+                ApplyPortraitSheetAndStageGeometry();
+                if (pendingStageRefit)
+                {
+                    pendingStageRefit = false;
+                    if (stageController != null) stageController.ForceRefreshViewport();
+                }
             }
 
             if (WasEscapePressed())
@@ -195,6 +283,17 @@ namespace ARMenu.UI
             {
                 CartManager.Instance.OnCartChanged -= UpdateCartUI;
             }
+            if (stageIngredientOverlay != null)
+            {
+                stageIngredientOverlay.OnIngredientHoverChanged -= OnStagePinHoverChanged;
+                stageIngredientOverlay.OnIngredientClicked -= OnStagePinClicked;
+            }
+            if (bottomSheetHandle != null)
+            {
+                bottomSheetHandle.OnHandleTapped -= CycleBottomSheetState;
+                bottomSheetHandle.OnHandleDraggedNormalized -= OnBottomSheetDragged;
+                bottomSheetHandle.OnHandleDragEnded -= OnBottomSheetDragEnded;
+            }
         }
 
         public bool HasOpenModal()
@@ -207,6 +306,7 @@ namespace ARMenu.UI
 
         public bool HandleEscapeKey()
         {
+            // 1. Tutup modal terbuka terlebih dahulu
             if (orderSuccessPanel != null && orderSuccessPanel.activeSelf)
             {
                 CloseOrderSuccess();
@@ -227,6 +327,43 @@ namespace ARMenu.UI
                 CloseCredits();
                 return true;
             }
+
+            // 2. Tutup drawer kiri jika terbuka di portrait
+            if (lastIsCompact && isDrawerOpen)
+            {
+                isDrawerOpen = false;
+                ApplyResponsiveLayout(true);
+                return true;
+            }
+
+            // 3. Bottom sheet expanded/half -> peek
+            if (lastIsCompact && displayedMenu != null && currentSheetState != BottomSheetState.Peek)
+            {
+                SetBottomSheetState(BottomSheetState.Peek, false);
+                return true;
+            }
+
+            // 4. Tutup preview 3D jika sedang aktif
+            if (arViewportHudPanel != null && arViewportHudPanel.activeSelf && displayedMenu != null)
+            {
+                OnCloseMenuCardClicked();
+                return true;
+            }
+
+            // 5. Kembali ke Beranda jika sedang di layar Studio
+            if (arViewportHudPanel != null && arViewportHudPanel.activeSelf)
+            {
+                ShowHomeDashboard();
+                return true;
+            }
+
+            // 6. Keluar aplikasi di layar Beranda pada perangkat mobile
+            if (Application.isMobilePlatform)
+            {
+                Application.Quit();
+                return true;
+            }
+
             return false;
         }
 
@@ -249,9 +386,12 @@ namespace ARMenu.UI
             if (openGuideFromHomeButton != null) openGuideFromHomeButton.onClick.AddListener(OpenGuide);
             if (openCreditsFromHomeButton != null) openCreditsFromHomeButton.onClick.AddListener(OpenCredits);
             if (backToHomeButton != null) backToHomeButton.onClick.AddListener(ShowHomeDashboard);
+            if (drawerToggleButton != null) drawerToggleButton.onClick.AddListener(ToggleLeftDrawer);
 
             if (tabCatalogButton != null) tabCatalogButton.onClick.AddListener(() => SwitchStudioTab(StudioTabMode.Catalog));
             if (tabARScanButton != null) tabARScanButton.onClick.AddListener(() => SwitchStudioTab(StudioTabMode.ARMarkerScan));
+            if (drawerTabCatalogButton != null) drawerTabCatalogButton.onClick.AddListener(() => SwitchStudioTab(StudioTabMode.Catalog));
+            if (drawerTabARScanButton != null) drawerTabARScanButton.onClick.AddListener(() => SwitchStudioTab(StudioTabMode.ARMarkerScan));
 
             if (filterAllButton != null) filterAllButton.onClick.AddListener(() => SetCategoryFilter(-1));
             if (filterMainButton != null) filterMainButton.onClick.AddListener(() => SetCategoryFilter(0));
@@ -326,10 +466,11 @@ namespace ARMenu.UI
             if (guideModalPanel != null) ApplyPanelSurface(guideModalPanel.transform.Find("GuideCard"), UIDesignTokens.LinenPanel);
             if (creditsModalPanel != null) ApplyPanelSurface(creditsModalPanel.transform.Find("CreditsCard"), UIDesignTokens.LinenPanel);
 
-            // Navbar & Scale 1:1 separate badge
+            // Navbar & Scale 1:1 separate badge (cek SafeAreaRoot maupun arViewportHudPanel langsung)
             if (arViewportHudPanel != null)
             {
-                Transform topBar = arViewportHudPanel.transform.Find("TopBar");
+                Transform hudRoot = safeAreaRoot != null ? safeAreaRoot : arViewportHudPanel.transform;
+                Transform topBar = hudRoot.Find("TopBar") ?? arViewportHudPanel.transform.Find("TopBar");
                 if (topBar != null)
                 {
                     Image topImg = topBar.GetComponent<Image>();
@@ -562,6 +703,8 @@ namespace ARMenu.UI
 
             UpdateButtonTint(tabCatalogButton, mode == StudioTabMode.Catalog ? UIDesignTokens.AccentActive : UIDesignTokens.DarkControl, UIDesignTokens.OffWhite);
             UpdateButtonTint(tabARScanButton, mode == StudioTabMode.ARMarkerScan ? UIDesignTokens.AccentActive : UIDesignTokens.DarkControl, UIDesignTokens.OffWhite);
+            UpdateButtonTint(drawerTabCatalogButton, mode == StudioTabMode.Catalog ? UIDesignTokens.AccentActive : UIDesignTokens.ChipInactiveBg, mode == StudioTabMode.Catalog ? UIDesignTokens.OffWhite : UIDesignTokens.ChipInactiveText);
+            UpdateButtonTint(drawerTabARScanButton, mode == StudioTabMode.ARMarkerScan ? UIDesignTokens.AccentActive : UIDesignTokens.ChipInactiveBg, mode == StudioTabMode.ARMarkerScan ? UIDesignTokens.OffWhite : UIDesignTokens.ChipInactiveText);
         }
 
         // ===================== CATALOG & AR SCANNER LISTS =====================
@@ -780,6 +923,17 @@ namespace ARMenu.UI
             if (menuEmptyPromptPanel != null) menuEmptyPromptPanel.SetActive(false);
             if (stageControlsBar != null) stageControlsBar.SetActive(has3DModel);
 
+            // Di portrait: tutup drawer & buka bottom sheet pada state default Peek agar Stage lega
+            if (lastIsCompact)
+            {
+                if (isDrawerOpen)
+                {
+                    isDrawerOpen = false;
+                    ApplyResponsiveLayout(true);
+                }
+                SetBottomSheetState(BottomSheetState.Peek, false);
+            }
+
             if (stagePendingBanner != null)
             {
                 stagePendingBanner.SetActive(!has3DModel);
@@ -821,6 +975,7 @@ namespace ARMenu.UI
 
             // Alergen chips berwarna lembut
             RebuildAllergenChips(menu);
+            RebuildIngredientsList(menu);
             if (menuAllergenText != null)
             {
                 menuAllergenText.text = $"Alergen: {menu.GetAllergensString()}";
@@ -915,9 +1070,231 @@ namespace ARMenu.UI
             return $"Model 3D: {cleaned}";
         }
 
+        private void RebuildIngredientsList(MenuItemData menu)
+        {
+            ClearIngredientsList();
+            if (ingredientsListContainer == null || menu == null || menu.ingredientCallouts == null) return;
+
+            Font uiFont = Resources.GetBuiltinResource<Font>("LegacyRuntime.ttf");
+            for (int i = 0; i < menu.ingredientCallouts.Count; i++)
+            {
+                IngredientCalloutData ing = menu.ingredientCallouts[i];
+                if (ing == null) continue;
+
+                GameObject rowObj = new GameObject(
+                    $"IngredientRow_{i + 1}",
+                    typeof(RectTransform),
+                    typeof(Image),
+                    typeof(Button),
+                    typeof(HorizontalLayoutGroup),
+                    typeof(LayoutElement));
+                rowObj.transform.SetParent(ingredientsListContainer, false);
+
+                Image rowBg = rowObj.GetComponent<Image>();
+                rowBg.color = UIDesignTokens.AlabasterSurface;
+
+                LayoutElement rowLE = rowObj.GetComponent<LayoutElement>();
+                rowLE.preferredHeight = 40f;
+                rowLE.minHeight = 40f;
+                rowLE.flexibleHeight = 0f;
+
+                HorizontalLayoutGroup hlg = rowObj.GetComponent<HorizontalLayoutGroup>();
+                hlg.padding = new RectOffset(8, 10, 6, 6);
+                hlg.spacing = UIDesignTokens.Space8;
+                hlg.childAlignment = TextAnchor.MiddleLeft;
+                hlg.childControlWidth = true;
+                hlg.childControlHeight = true;
+                hlg.childForceExpandWidth = false;
+                hlg.childForceExpandHeight = false;
+
+                // Number badge (1, 2, 3) matching Stage pin
+                GameObject numBadge = new GameObject("NumBadge", typeof(RectTransform), typeof(Image), typeof(LayoutElement));
+                numBadge.transform.SetParent(rowObj.transform, false);
+                Image numBg = numBadge.GetComponent<Image>();
+                numBg.color = UIDesignTokens.DarkControl;
+                numBg.raycastTarget = false;
+                LayoutElement numLE = numBadge.GetComponent<LayoutElement>();
+                numLE.preferredWidth = 22f;
+                numLE.minWidth = 22f;
+                numLE.preferredHeight = 22f;
+
+                GameObject numTxtObj = new GameObject("NumText", typeof(RectTransform), typeof(Text));
+                numTxtObj.transform.SetParent(numBadge.transform, false);
+                Text numTxt = numTxtObj.GetComponent<Text>();
+                numTxt.font = uiFont;
+                numTxt.text = (i + 1).ToString();
+                numTxt.fontSize = UIDesignTokens.Font11;
+                numTxt.fontStyle = FontStyle.Bold;
+                numTxt.alignment = TextAnchor.MiddleCenter;
+                numTxt.color = UIDesignTokens.OffWhite;
+                numTxt.raycastTarget = false;
+                RectTransform nRT = numTxt.rectTransform;
+                nRT.anchorMin = Vector2.zero;
+                nRT.anchorMax = Vector2.one;
+                nRT.offsetMin = Vector2.zero;
+                nRT.offsetMax = Vector2.zero;
+
+                // Ingredient name + optional allergen chip text
+                GameObject nameObj = new GameObject("NameText", typeof(RectTransform), typeof(Text), typeof(LayoutElement));
+                nameObj.transform.SetParent(rowObj.transform, false);
+                Text nameTxt = nameObj.GetComponent<Text>();
+                nameTxt.font = uiFont;
+                nameTxt.text = ing.ingredientName;
+                nameTxt.fontSize = UIDesignTokens.Font12;
+                nameTxt.fontStyle = FontStyle.Bold;
+                nameTxt.color = UIDesignTokens.InkPrimary;
+                nameTxt.alignment = TextAnchor.MiddleLeft;
+                nameTxt.raycastTarget = false;
+                nameObj.GetComponent<LayoutElement>().flexibleWidth = 1f;
+
+                // Allergen mini chip or kkal (kkal revealed clearly on hover/tap)
+                string allergenShort = FormatShortAllergen(ing.allergens);
+                if (!string.IsNullOrEmpty(allergenShort))
+                {
+                    GameObject chipObj = new GameObject("AllergenMini", typeof(RectTransform), typeof(Image), typeof(HorizontalLayoutGroup), typeof(LayoutElement));
+                    chipObj.transform.SetParent(rowObj.transform, false);
+                    chipObj.GetComponent<Image>().color = UIDesignTokens.AllergenChipBg;
+                    chipObj.GetComponent<Image>().raycastTarget = false;
+                    HorizontalLayoutGroup chlg = chipObj.GetComponent<HorizontalLayoutGroup>();
+                    chlg.padding = new RectOffset(6, 6, 2, 2);
+                    chlg.childAlignment = TextAnchor.MiddleCenter;
+                    chlg.childControlWidth = true;
+                    chlg.childControlHeight = true;
+                    chipObj.GetComponent<LayoutElement>().preferredHeight = 20f;
+
+                    GameObject chipTxtObj = new GameObject("Txt", typeof(RectTransform), typeof(Text));
+                    chipTxtObj.transform.SetParent(chipObj.transform, false);
+                    Text chipTxt = chipTxtObj.GetComponent<Text>();
+                    chipTxt.font = uiFont;
+                    chipTxt.text = allergenShort;
+                    chipTxt.fontSize = UIDesignTokens.Font11;
+                    chipTxt.fontStyle = FontStyle.Bold;
+                    chipTxt.color = UIDesignTokens.AllergenChipText;
+                    chipTxt.alignment = TextAnchor.MiddleCenter;
+                    chipTxt.horizontalOverflow = HorizontalWrapMode.Overflow;
+                    chipTxt.raycastTarget = false;
+                }
+
+                // Kkal label (shown on hover/tap per spec)
+                GameObject kcalObj = new GameObject("KkalText", typeof(RectTransform), typeof(Text), typeof(LayoutElement));
+                kcalObj.transform.SetParent(rowObj.transform, false);
+                Text kcalTxt = kcalObj.GetComponent<Text>();
+                kcalTxt.font = uiFont;
+                kcalTxt.text = $"{ing.estimatedCalories} kkal";
+                kcalTxt.fontSize = UIDesignTokens.Font11;
+                kcalTxt.fontStyle = FontStyle.Bold;
+                kcalTxt.color = UIDesignTokens.AccentActive;
+                kcalTxt.alignment = TextAnchor.MiddleRight;
+                kcalTxt.horizontalOverflow = HorizontalWrapMode.Overflow;
+                kcalTxt.raycastTarget = false;
+                kcalObj.GetComponent<LayoutElement>().preferredWidth = 54f;
+                kcalObj.SetActive(false);
+
+                int captured = i;
+                Button rowBtn = rowObj.GetComponent<Button>();
+                ConfigureButtonStates(rowBtn);
+                rowBtn.onClick.AddListener(() =>
+                {
+                    if (!ingredientCalloutsEnabled) SetIngredientCalloutsEnabled(true);
+                    selectedIngredientIndex = (selectedIngredientIndex == captured) ? -1 : captured;
+                    highlightedIngredientIndex = selectedIngredientIndex;
+                    RefreshIngredientRowHighlights();
+                    if (stageIngredientOverlay != null) stageIngredientOverlay.SetExternalSelection(captured);
+                });
+
+                EventTrigger trigger = rowObj.AddComponent<EventTrigger>();
+                var enterEntry = new EventTrigger.Entry { eventID = EventTriggerType.PointerEnter };
+                enterEntry.callback.AddListener(_ =>
+                {
+                    highlightedIngredientIndex = captured;
+                    RefreshIngredientRowHighlights();
+                    if (stageIngredientOverlay != null) stageIngredientOverlay.SetExternalHighlight(captured);
+                });
+                trigger.triggers.Add(enterEntry);
+
+                var exitEntry = new EventTrigger.Entry { eventID = EventTriggerType.PointerExit };
+                exitEntry.callback.AddListener(_ =>
+                {
+                    highlightedIngredientIndex = selectedIngredientIndex;
+                    RefreshIngredientRowHighlights();
+                    if (stageIngredientOverlay != null) stageIngredientOverlay.SetExternalHighlight(selectedIngredientIndex);
+                });
+                trigger.triggers.Add(exitEntry);
+
+                spawnedIngredientRows.Add(new IngredientRowVisual
+                {
+                    root = rowObj,
+                    bg = rowBg,
+                    numBg = numBg,
+                    kcalText = kcalTxt
+                });
+            }
+
+            if (ingredientsListContainer is RectTransform ingRT)
+            {
+                LayoutRebuilder.ForceRebuildLayoutImmediate(ingRT);
+                if (ingRT.parent is RectTransform parentRT)
+                {
+                    LayoutRebuilder.ForceRebuildLayoutImmediate(parentRT);
+                }
+            }
+        }
+
+        private void ClearIngredientsList()
+        {
+            for (int i = 0; i < spawnedIngredientRows.Count; i++)
+            {
+                if (spawnedIngredientRows[i].root != null) Destroy(spawnedIngredientRows[i].root);
+            }
+            spawnedIngredientRows.Clear();
+            highlightedIngredientIndex = -1;
+            selectedIngredientIndex = -1;
+        }
+
+        private void OnStagePinHoverChanged(int idx)
+        {
+            highlightedIngredientIndex = idx;
+            RefreshIngredientRowHighlights();
+        }
+
+        private void OnStagePinClicked(int idx)
+        {
+            selectedIngredientIndex = idx;
+            highlightedIngredientIndex = idx;
+            RefreshIngredientRowHighlights();
+        }
+
+        private void RefreshIngredientRowHighlights()
+        {
+            int activeIdx = highlightedIngredientIndex >= 0 ? highlightedIngredientIndex : selectedIngredientIndex;
+            for (int i = 0; i < spawnedIngredientRows.Count; i++)
+            {
+                IngredientRowVisual row = spawnedIngredientRows[i];
+                bool isActive = i == activeIdx;
+                if (row.bg != null) row.bg.color = isActive ? UIDesignTokens.SelectedSand : UIDesignTokens.AlabasterSurface;
+                if (row.numBg != null) row.numBg.color = isActive ? UIDesignTokens.AccentActive : UIDesignTokens.DarkControl;
+                if (row.kcalText != null) row.kcalText.gameObject.SetActive(isActive);
+            }
+        }
+
+        private static string FormatShortAllergen(AllergenType allergens)
+        {
+            if (allergens == AllergenType.None) return "";
+            if ((allergens & AllergenType.Gluten) != 0 && (allergens & AllergenType.Dairy) != 0) return "Gluten, Susu";
+            if ((allergens & AllergenType.Dairy) != 0 && (allergens & AllergenType.Eggs) != 0) return "Susu, Telur";
+            if ((allergens & AllergenType.Gluten) != 0 && (allergens & AllergenType.Eggs) != 0) return "Gluten, Telur";
+            if ((allergens & AllergenType.Gluten) != 0) return "Gluten";
+            if ((allergens & AllergenType.Dairy) != 0) return "Susu";
+            if ((allergens & AllergenType.Nuts) != 0) return "Kacang";
+            if ((allergens & AllergenType.Seafood) != 0) return "Seafood";
+            if ((allergens & AllergenType.Eggs) != 0) return "Telur";
+            return "";
+        }
+
         public void HideMenuInfo()
         {
             SetIngredientCalloutsEnabled(false);
+            ClearIngredientsList();
             displayedMenu = null;
             if (menuInfoPanel != null) menuInfoPanel.SetActive(false);
             if (menuEmptyPromptPanel != null) menuEmptyPromptPanel.SetActive(true);
@@ -1107,13 +1484,18 @@ namespace ARMenu.UI
 
         private void ToggleIngredientCallouts()
         {
-            SetIngredientCalloutsEnabled(!ingredientCalloutsEnabled);
+            SetIngredientCalloutsEnabled(!ingredientCalloutsEnabled, true);
             if (AudioManager.Instance != null) AudioManager.Instance.PlayButtonClick();
         }
 
-        private void SetIngredientCalloutsEnabled(bool enabled)
+        private void SetIngredientCalloutsEnabled(bool enabled, bool persistPreference = false)
         {
             ingredientCalloutsEnabled = enabled;
+            if (persistPreference)
+            {
+                PlayerPrefs.SetInt(PrefKeyLabelBahan, enabled ? 1 : 0);
+                PlayerPrefs.Save();
+            }
             UpdateIngredientCalloutsToggleVisual();
 
             if (ARMarkerController.Instance != null)
@@ -1153,17 +1535,195 @@ namespace ARMenu.UI
             toastBanner.SetActive(false);
         }
 
-        // ===================== RESPONSIVE LAYOUT =====================
+        // ===================== RESPONSIVE LAYOUT & SAFE AREA =====================
+
+        private void ApplySafeAreaIfChanged(bool force)
+        {
+            if (safeAreaRoot == null || Screen.width <= 0 || Screen.height <= 0) return;
+            Rect safe = Screen.safeArea;
+            if (!force && safe == lastSafeArea) return;
+            lastSafeArea = safe;
+
+            Vector2 anchorMin = new Vector2(safe.x / Screen.width, safe.y / Screen.height);
+            Vector2 anchorMax = new Vector2((safe.x + safe.width) / Screen.width, (safe.y + safe.height) / Screen.height);
+            safeAreaRoot.anchorMin = anchorMin;
+            safeAreaRoot.anchorMax = anchorMax;
+            safeAreaRoot.offsetMin = Vector2.zero;
+            safeAreaRoot.offsetMax = Vector2.zero;
+
+            if (stageController != null) stageController.ForceRefreshViewport();
+        }
+
+        private void ToggleLeftDrawer()
+        {
+            isDrawerOpen = !isDrawerOpen;
+            ApplyResponsiveLayout(true);
+            if (AudioManager.Instance != null) AudioManager.Instance.PlayButtonClick();
+        }
+
+        private void SetBottomSheetState(BottomSheetState state, bool immediate)
+        {
+            currentSheetState = state;
+            targetSheetTopAnchor = state switch
+            {
+                BottomSheetState.Peek => SheetPeekAnchor,
+                BottomSheetState.Half => SheetHalfAnchor,
+                BottomSheetState.Expanded => SheetExpandedAnchor,
+                _ => SheetPeekAnchor
+            };
+
+            if (immediate)
+            {
+                currentSheetTopAnchor = targetSheetTopAnchor;
+                ApplyPortraitSheetAndStageGeometry();
+                if (stageController != null) stageController.ForceRefreshViewport();
+            }
+        }
+
+        private void CycleBottomSheetState()
+        {
+            if (!lastIsCompact) return;
+            BottomSheetState next = currentSheetState switch
+            {
+                BottomSheetState.Peek => BottomSheetState.Half,
+                BottomSheetState.Half => BottomSheetState.Expanded,
+                _ => BottomSheetState.Peek
+            };
+            SetBottomSheetState(next, false);
+            if (AudioManager.Instance != null) AudioManager.Instance.PlayButtonClick();
+        }
+
+        private void OnBottomSheetDragged(float deltaNormalized)
+        {
+            if (!lastIsCompact) return;
+            isDraggingSheet = true;
+            currentSheetTopAnchor = Mathf.Clamp(currentSheetTopAnchor + deltaNormalized, 0.20f, 0.86f);
+            targetSheetTopAnchor = currentSheetTopAnchor;
+            ApplyPortraitSheetAndStageGeometry();
+        }
+
+        private void OnBottomSheetDragEnded(float totalDeltaNormalized)
+        {
+            if (!lastIsCompact) return;
+            isDraggingSheet = false;
+
+            BottomSheetState snapped;
+            if (currentSheetTopAnchor >= 0.64f) snapped = BottomSheetState.Expanded;
+            else if (currentSheetTopAnchor >= 0.35f) snapped = BottomSheetState.Half;
+            else snapped = BottomSheetState.Peek;
+
+            SetBottomSheetState(snapped, false);
+        }
+
+        private void ApplyPortraitSheetAndStageGeometry()
+        {
+            if (!lastIsCompact) return;
+
+            if (menuInfoCardRect != null)
+            {
+                menuInfoCardRect.anchorMin = new Vector2(0.0f, 0.0f);
+                menuInfoCardRect.anchorMax = new Vector2(1.0f, currentSheetTopAnchor);
+                menuInfoCardRect.pivot = new Vector2(0.5f, 0.5f);
+                menuInfoCardRect.offsetMin = Vector2.zero;
+                menuInfoCardRect.offsetMax = Vector2.zero;
+            }
+
+            float toolbarBand = 0.055f;
+            float stageBottom = Mathf.Min(0.84f, currentSheetTopAnchor + toolbarBand);
+
+            if (stageControlsBar != null)
+            {
+                RectTransform barRT = stageControlsBar.GetComponent<RectTransform>();
+                if (barRT != null)
+                {
+                    barRT.anchorMin = new Vector2(0.02f, currentSheetTopAnchor + 0.008f);
+                    barRT.anchorMax = new Vector2(0.98f, currentSheetTopAnchor + 0.008f);
+                    barRT.pivot = new Vector2(0.5f, 0f);
+                    barRT.anchoredPosition = Vector2.zero;
+                    barRT.sizeDelta = new Vector2(0f, 64f);
+                }
+            }
+
+            if (stageRectTransform != null)
+            {
+                stageRectTransform.anchorMin = new Vector2(0.02f, stageBottom);
+                stageRectTransform.anchorMax = new Vector2(0.98f, 0.91f);
+                stageRectTransform.pivot = new Vector2(0.5f, 0.5f);
+                stageRectTransform.offsetMin = Vector2.zero;
+                stageRectTransform.offsetMax = Vector2.zero;
+            }
+        }
 
         private void ApplyResponsiveLayout(bool force)
         {
-            bool isPortrait = Screen.height > Screen.width;
-            if (!force && isPortrait == lastIsPortrait) return;
-            lastIsPortrait = isPortrait;
+            bool isCompact = Screen.height > Screen.width || Screen.width < 900;
+            if (!force && isCompact == lastIsCompact) return;
+            if (isCompact != lastIsCompact)
+            {
+                isDrawerOpen = false;
+                if (isCompact) currentSheetState = BottomSheetState.Peek;
+            }
+            lastIsCompact = isCompact;
+
+            // F. Dynamic CanvasScaler: 1080x1920 (match 0.2) di portrait; 1600x900 (match 0.5) di landscape
+            if (canvasScaler != null)
+            {
+                if (isCompact)
+                {
+                    canvasScaler.referenceResolution = new Vector2(1080f, 1920f);
+                    canvasScaler.matchWidthOrHeight = 0.2f;
+                }
+                else
+                {
+                    canvasScaler.referenceResolution = new Vector2(1600f, 900f);
+                    canvasScaler.matchWidthOrHeight = 0.5f;
+                }
+            }
+
+            // D. Teks petunjuk sesuai platform (sentuh vs desktop)
+            bool showTouchHints = Application.isMobilePlatform || isCompact;
+            if (gestureHintText != null)
+            {
+                gestureHintText.text = showTouchHints
+                    ? "Geser: putar · Cubit: zoom"
+                    : "Seret: Putar 360° · Scroll: Zoom";
+            }
+            if (scanDescText != null)
+            {
+                scanDescText.text = showTouchHints
+                    ? "Pilih kartu MKR-01 s/d MKR-10 untuk pratinjau 3D."
+                    : "Pilih marker MKR-01 s/d MKR-10 atau tekan angka 1-0 pada keyboard.";
+            }
+
+            // B. Topbar portrait: sembunyikan ModeTabsWrap di TopBar, pindahkan ke DrawerModeTabs
+            if (modeTabsWrap != null) modeTabsWrap.SetActive(!isCompact);
+            if (drawerModeTabsObj != null) drawerModeTabsObj.SetActive(isCompact);
+            if (bottomSheetHandle != null) bottomSheetHandle.gameObject.SetActive(isCompact);
+            if (showcaseTagObj != null) showcaseTagObj.SetActive(!isCompact);
+
+            // Beri ruang atas untuk DrawerModeTabs di dalam LeftStudioPanel saat portrait
+            float leftGroupTopPad = isCompact ? 68f : UIDesignTokens.Space16;
+            if (catalogModeGroup != null)
+            {
+                RectTransform rt = catalogModeGroup.GetComponent<RectTransform>();
+                rt.offsetMax = new Vector2(-UIDesignTokens.Space16, -leftGroupTopPad);
+            }
+            if (arScanModeGroup != null)
+            {
+                RectTransform rt = arScanModeGroup.GetComponent<RectTransform>();
+                rt.offsetMax = new Vector2(-UIDesignTokens.Space16, -leftGroupTopPad);
+            }
+
+            if (drawerToggleButton != null)
+            {
+                drawerToggleButton.gameObject.SetActive(isCompact);
+                Text lbl = drawerToggleButton.GetComponentInChildren<Text>(true);
+                if (lbl != null) lbl.text = isDrawerOpen ? "Tutup" : "Menu";
+            }
 
             if (homeHubCardRect != null)
             {
-                if (isPortrait)
+                if (isCompact)
                 {
                     homeHubCardRect.anchorMin = new Vector2(0.04f, 0.03f);
                     homeHubCardRect.anchorMax = new Vector2(0.96f, 0.56f);
@@ -1180,13 +1740,16 @@ namespace ARMenu.UI
 
             if (leftStudioPanelRect != null)
             {
-                if (isPortrait)
+                if (isCompact)
                 {
+                    leftStudioPanelRect.gameObject.SetActive(isDrawerOpen);
                     leftStudioPanelRect.anchorMin = new Vector2(0.02f, 0.02f);
-                    leftStudioPanelRect.anchorMax = new Vector2(0.49f, 0.44f);
+                    leftStudioPanelRect.anchorMax = new Vector2(0.84f, 0.91f);
+                    if (isDrawerOpen) leftStudioPanelRect.SetAsLastSibling();
                 }
                 else
                 {
+                    leftStudioPanelRect.gameObject.SetActive(true);
                     leftStudioPanelRect.anchorMin = new Vector2(0.015f, 0.025f);
                     leftStudioPanelRect.anchorMax = new Vector2(0.285f, 0.900f);
                 }
@@ -1195,42 +1758,74 @@ namespace ARMenu.UI
                 leftStudioPanelRect.offsetMax = Vector2.zero;
             }
 
-            if (menuInfoCardRect != null)
+            if (isCompact)
             {
-                if (isPortrait)
-                {
-                    menuInfoCardRect.anchorMin = new Vector2(0.51f, 0.02f);
-                    menuInfoCardRect.anchorMax = new Vector2(0.98f, 0.44f);
-                }
-                else
+                SetBottomSheetState(currentSheetState, true);
+            }
+            else
+            {
+                if (menuInfoCardRect != null)
                 {
                     menuInfoCardRect.anchorMin = new Vector2(0.715f, 0.025f);
                     menuInfoCardRect.anchorMax = new Vector2(0.985f, 0.900f);
+                    menuInfoCardRect.pivot = new Vector2(0.5f, 0.5f);
+                    menuInfoCardRect.offsetMin = Vector2.zero;
+                    menuInfoCardRect.offsetMax = Vector2.zero;
                 }
-                menuInfoCardRect.pivot = new Vector2(0.5f, 0.5f);
-                menuInfoCardRect.offsetMin = Vector2.zero;
-                menuInfoCardRect.offsetMax = Vector2.zero;
-            }
 
-            if (stageControlsBar != null)
-            {
-                RectTransform barRT = stageControlsBar.GetComponent<RectTransform>();
-                if (barRT != null)
+                if (stageRectTransform != null)
                 {
-                    if (isPortrait)
-                    {
-                        barRT.anchorMin = new Vector2(0.04f, 0.46f);
-                        barRT.anchorMax = new Vector2(0.96f, 0.46f);
-                    }
-                    else
+                    stageRectTransform.anchorMin = new Vector2(0.295f, 0.105f);
+                    stageRectTransform.anchorMax = new Vector2(0.705f, 0.900f);
+                    stageRectTransform.pivot = new Vector2(0.5f, 0.5f);
+                    stageRectTransform.offsetMin = Vector2.zero;
+                    stageRectTransform.offsetMax = Vector2.zero;
+                }
+
+                if (stageControlsBar != null)
+                {
+                    RectTransform barRT = stageControlsBar.GetComponent<RectTransform>();
+                    if (barRT != null)
                     {
                         barRT.anchorMin = new Vector2(0.295f, 0.025f);
                         barRT.anchorMax = new Vector2(0.705f, 0.025f);
+                        barRT.pivot = new Vector2(0.5f, 0f);
+                        barRT.anchoredPosition = Vector2.zero;
+                        barRT.sizeDelta = new Vector2(0f, 56f);
                     }
-                    barRT.pivot = new Vector2(0.5f, 0f);
-                    barRT.anchoredPosition = Vector2.zero;
-                    barRT.sizeDelta = new Vector2(0f, 56f);
                 }
+            }
+
+            // D. Perbesar target sentuh tombol kecil pada portrait (>= 48dp)
+            float touchControlSize = isCompact ? 56f : UIDesignTokens.StepperHeight;
+            SetLayoutElementHeight(qtyMinusButton, touchControlSize, touchControlSize);
+            SetLayoutElementHeight(qtyPlusButton, touchControlSize, touchControlSize);
+            SetLayoutElementHeight(closeMenuCardButton, isCompact ? 48f : UIDesignTokens.CloseIconSize, isCompact ? 48f : UIDesignTokens.CloseIconSize);
+            SetLayoutElementHeight(filterAllButton, -1f, isCompact ? 52f : UIDesignTokens.CategoryChipHeight);
+            SetLayoutElementHeight(filterMainButton, -1f, isCompact ? 52f : UIDesignTokens.CategoryChipHeight);
+            SetLayoutElementHeight(filterDessertButton, -1f, isCompact ? 52f : UIDesignTokens.CategoryChipHeight);
+            SetLayoutElementHeight(filterDrinkButton, -1f, isCompact ? 52f : UIDesignTokens.CategoryChipHeight);
+
+            if (stageController != null)
+            {
+                stageController.ForceRefreshViewport();
+            }
+        }
+
+        private static void SetLayoutElementHeight(Button btn, float width, float height)
+        {
+            if (btn == null) return;
+            LayoutElement le = btn.GetComponent<LayoutElement>();
+            if (le == null) return;
+            if (width > 0f)
+            {
+                le.preferredWidth = width;
+                le.minWidth = width;
+            }
+            if (height > 0f)
+            {
+                le.preferredHeight = height;
+                le.minHeight = height;
             }
         }
 
@@ -1420,7 +2015,7 @@ namespace ARMenu.UI
                     int externalCount = 0;
                     StringBuilder externalList = new StringBuilder();
 
-                    var auditor = FindFirstObjectByType<LicenseAuditor>();
+                    var auditor = FindAnyObjectByType<LicenseAuditor>();
                     if (auditor != null)
                     {
                         selfPct = auditor.GetSelfMadePercentage();

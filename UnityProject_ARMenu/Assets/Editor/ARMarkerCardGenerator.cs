@@ -71,7 +71,7 @@ namespace ARMenu.Editor
 
         private static List<MenuItemData> GetCatalog()
         {
-            MenuDatabase database = UnityEngine.Object.FindFirstObjectByType<MenuDatabase>();
+            MenuDatabase database = UnityEngine.Object.FindAnyObjectByType<MenuDatabase>();
             if (database != null && database.AllMenus != null && database.AllMenus.Count >= 10)
             {
                 return database.AllMenus;
